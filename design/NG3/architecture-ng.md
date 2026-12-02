@@ -1805,7 +1805,7 @@ Architectural decisions
    *Calculator только упорядочивает уже allowed current paths; он не создает/удаляет policy membership.*
 
 2. `Negative adaptation`
-   *Availability problem понижает path относительно usable paths, но сохраняет его structural presence.*
+   *Availability problem понижает path относительно usable paths, но не исключает его из набора текущих разрешенных путей.*
 
 3. `No unnecessary failback`
    *Healthy ordinary active path остается первым после recovery другого path. Reserve active path является explicit exception: более высокий baseline usable path может его preempt.*
