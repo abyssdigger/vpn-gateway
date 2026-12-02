@@ -325,18 +325,21 @@ In particular, a Profile must not need to express:
 
 Any such semantics, if exposed to the user, belong to WireGuard-specific Device configuration or another lower-level WireGuard-specific policy surface, not to Profile.
 
-### 20.5 Recovery must avoid ownership flapping
+### 20.5 Repeated peer search must slow down after an unsuccessful pass
 
-Automatic recovery/failback must not immediately oscillate a payload prefix between peers when peer viability is unstable.
+The cooldown/backoff discussion concerned a different case from peer-health hysteresis.
 
-The earlier discussion established the need for a bounded cooldown/backoff or equivalent hysteresis around recovery.
+The relevant scenario is:
 
-The exact timer values and mechanism are not fixed here, but the semantic goal is:
+- a reserved subnet is not currently reachable through any permitted peer;
+- VPN-GATE may need to move the subnet's WireGuard `AllowedIPs` ownership between peers and test reachability through each candidate;
+- after all permitted peers have been tried without finding a working realization, VPN-GATE must not immediately repeat the whole peer-search cycle at full speed.
 
-- repeated transient peer-health changes must not cause uncontrolled rapid ownership switching;
-- recovery to a preferred or non-reserve peer may be delayed long enough to establish stable viability.
+The semantic requirement is therefore that repeated peer search for an unavailable subnet must include some mechanism that slows the retry cycle.
 
-This is separate from the generic Profile availability hysteresis even if an implementation later reuses common timing machinery.
+The exact mechanism is not fixed here. It may be a cooldown, backoff, retry delay or another bounded pacing policy.
+
+This is distinct from generic Profile availability hysteresis and from any future peer-health debounce policy.
 
 ### 20.6 Reserve semantics remain subordinate to the generic reserve rule
 
