@@ -393,3 +393,29 @@ The currently intended model can be summarized as follows:
 12. Automatic peer balancing can be disabled; managed WireGuard remains valid without VPN-GATE taking over peer arbitration.
 
 This section supersedes any older brainstorming interpretation that conflicts with these points.
+
+
+## 22. WireGuard server-side presence caveat
+
+A separate earlier discussion concerned a WireGuard deployment in which the VPN-GATE side behaves as the long-lived server-side endpoint and remote peers may be comparatively passive.
+
+The important conclusion was **not** to introduce a WireGuard-only lifecycle rule. Instead, it motivated the generic Device Manager property that some managed Devices may require permanent presence and therefore must not be automatically released.
+
+The WireGuard reason is operational:
+
+- after a sufficiently long period without traffic, a remote WireGuard peer may have no reason to initiate fresh traffic or a new handshake on its own;
+- if the VPN-GATE-side WireGuard Device has been removed meanwhile, inbound/server-originated traffic cannot itself rely on that absent Device to recreate the tunnel;
+- without an independent remote-side trigger, keepalive or other external wake mechanism, automatic release can therefore turn an otherwise reachable remote peer into an indefinitely unavailable path from the VPN-GATE side.
+
+For this reason, a server-side/inverse WireGuard deployment may need the Device to be marked as requiring constant presence.
+
+The generic rule is already represented in Device Manager presence semantics: absence of ordinary Profile demand permits release only when the Device is not designated as requiring constant presence.
+
+Important boundary:
+
+- **generic requirement:** Device Manager must respect whether a managed Device may be automatically released;
+- **WireGuard-specific rationale:** some server-side WireGuard deployments are a concrete reason to prohibit automatic release;
+- **not required:** every managed WireGuard Device must stay permanently present;
+- **not assumed:** VPN-GATE can safely infer releasability merely from traffic inactivity or peer-health state.
+
+The exact user-facing configuration for this property belongs to the configuration model and should be derived from the generic Device Manager requirement rather than hard-coded as a WireGuard-only switch.
