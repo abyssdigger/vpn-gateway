@@ -267,3 +267,127 @@ The intended high-level model is:
 > Generic Profile availability remains independent, and stale evidence must not survive a change of the actual peer realization.
 
 This note is intentionally descriptive rather than normative. Its purpose is to preserve the current design reasoning before the remaining requirements are rewritten.
+
+
+## 20. Recovered decisions from the earlier peer-balancing discussion
+
+The following points were agreed during the earlier WireGuard balancing discussion and were not explicit enough in the first version of this note.
+
+### 20.1 Automatic peer balancing is optional
+
+The presence of duplicate exact payload prefixes on several peers must not by itself force VPN-GATE to take ownership of peer switching.
+
+The user must be able to disable automatic peer balancing for a managed WireGuard Device.
+
+When automatic peer balancing is disabled:
+
+- VPN-GATE must not continuously reassign ownership of duplicate exact payload prefixes between peers;
+- the effective WireGuard behavior follows the applied WireGuard configuration rather than a VPN-GATE balancing policy;
+- for duplicate exact `AllowedIPs`, current Linux WireGuard behavior observed in experiments is effectively last-applied ownership: one peer owns the prefix at a time.
+
+This opt-out is semantically important: managed WireGuard must be usable without enabling VPN-GATE-specific peer arbitration.
+
+### 20.2 Only exact-equal payload prefixes form one balancing subject
+
+Automatic alternative-peer derivation applies to the **same exact payload prefix** configured for several peers.
+
+Prefix containment or partial overlap does not automatically create one balancing subject.
+
+Example:
+
+- peer A permits `10.0.0.0/8`;
+- peer B permits `10.1.0.0/16`.
+
+These prefixes are related by routing specificity but are not the same balancing key merely because they overlap.
+
+Arbitrary overlap policy is therefore outside the currently accepted automatic-balancing model and must not be inferred from exact-prefix semantics.
+
+### 20.3 Independent destinations do not have to switch atomically
+
+Different exact payload prefixes are independent balancing subjects unless another accepted requirement explicitly couples them.
+
+Therefore a switch for prefix A does not imply that prefix B must switch in the same operation or to the same peer.
+
+This preserves the model in which different remote prefixes of one WireGuard Device can simultaneously have different current peer owners.
+
+Atomic multi-prefix movement would be an additional semantic requirement and is not implied by the current design.
+
+### 20.4 Profiles remain completely unaware of peer arbitration
+
+The Profile layer does not participate in peer selection even when automatic balancing is enabled.
+
+In particular, a Profile must not need to express:
+
+- a WireGuard peer identifier;
+- a peer preference;
+- a peer-specific reserve flag;
+- a balancing-group identifier.
+
+Any such semantics, if exposed to the user, belong to WireGuard-specific Device configuration or another lower-level WireGuard-specific policy surface, not to Profile.
+
+### 20.5 Recovery must avoid ownership flapping
+
+Automatic recovery/failback must not immediately oscillate a payload prefix between peers when peer viability is unstable.
+
+The earlier discussion established the need for a bounded cooldown/backoff or equivalent hysteresis around recovery.
+
+The exact timer values and mechanism are not fixed here, but the semantic goal is:
+
+- repeated transient peer-health changes must not cause uncontrolled rapid ownership switching;
+- recovery to a preferred or non-reserve peer may be delayed long enough to establish stable viability.
+
+This is separate from the generic Profile availability hysteresis even if an implementation later reuses common timing machinery.
+
+### 20.6 Reserve semantics remain subordinate to the generic reserve rule
+
+For peer alternatives, reserve does not mean "fill a missing count".
+
+A reserve peer may become the owner of a prefix only when no viable non-reserve alternative is available for that balancing subject.
+
+When a viable non-reserve alternative returns, the design may require failback from reserve after the applicable stability/cooldown rule.
+
+The exact placement of the reserve marker in configuration is still open, but its semantics are not.
+
+### 20.7 Peer-health success does not validate payload reachability
+
+A successful peer-specific technical probe makes the peer eligible as a WireGuard realization candidate.
+
+It does not prove that any payload prefix reachable through that peer is actually reachable end-to-end.
+
+Therefore:
+
+- peer health can exclude a dead candidate;
+- peer health alone must not be promoted to Profile/network availability evidence;
+- any payload-specific availability semantics remain separate.
+
+### 20.8 Stale realization-dependent evidence must be invalidated on ownership change
+
+If an exact payload prefix changes peer owner, evidence whose interpretation depended on the previous owner must no longer validate the new realization.
+
+This applies even if:
+
+- the Device ID is unchanged;
+- the `wg0` interface is unchanged;
+- the Linux ifindex is unchanged;
+- the generic logical path identity is unchanged.
+
+The requirement is semantic invalidation; the concrete implementation may use a realization generation, ownership generation or another equivalent context identity.
+
+## 21. Consolidated current peer-balancing model
+
+The currently intended model can be summarized as follows:
+
+1. One managed WireGuard Device may contain several peers.
+2. Profiles know only the generic Device/logical path, never the peer.
+3. Each peer has its own configured allowed payload prefixes.
+4. If automatic peer balancing is enabled, the same exact payload prefix configured for several peers defines an internal alternative set for that prefix.
+5. Arbitrary overlapping-but-not-equal prefixes do not automatically belong to the same balancing subject.
+6. Different exact prefixes are independent and may have different current peer owners.
+7. Peer choice is implemented through WireGuard `AllowedIPs` ownership, not Linux route metrics.
+8. Peer-specific technical health determines candidate viability but does not prove Profile or payload-network availability.
+9. Reserve peers are last-resort alternatives, not deficit fillers.
+10. Recovery/failback must avoid rapid ownership flapping through cooldown/backoff or equivalent hysteresis.
+11. Realization-dependent evidence becomes stale after a peer-owner change.
+12. Automatic peer balancing can be disabled; managed WireGuard remains valid without VPN-GATE taking over peer arbitration.
+
+This section supersedes any older brainstorming interpretation that conflicts with these points.
