@@ -1045,7 +1045,7 @@ Residents
 3. `@NetworkPolicyAdapter` *Semantic boundary между policy клиентов из STACK и lower realization/convergence внутри Private network.*
     1. `NetworkPolicyLayoutCalculator` *Детерминированно распределяет internal routing/RPDB/metric/nft resources между semantic owner scopes.*
     2. `NetworkPolicyEnforcer` *Достигает и подтверждает переданный Adapter'ом desired lower network-policy state.*
-4. `@VPNPathAdapter` *Boundary fresh observation и verification concrete VPN endpoints уже присутствующих в Private network.*
+4. `@VPNPathAdapter` *Boundary for fresh observation and verification of concrete VPN endpoints in Private network.*
 5. `@ActiveProbeDriver` *Bounded lower execution одного активного probe через заранее подтвержденные probe-policy и endpoint facts.*
 6. `@ForwardingGate` *Самостоятельный verified control корневого IPv4 forwarding barrier.*
     1. `ForwardingGateDriver` *Technical read/mutation boundary к managed-domain forwarding state.*
