@@ -419,3 +419,34 @@ Important boundary:
 - **not assumed:** VPN-GATE can safely infer releasability merely from traffic inactivity or peer-health state.
 
 The exact user-facing configuration for this property belongs to the configuration model and should be derived from the generic Device Manager requirement rather than hard-coded as a WireGuard-only switch.
+
+
+## 23. First real-life managed WireGuard deployment is server-side
+
+The first intended real-life managed WireGuard deployment should be treated as a **server-side topology**: VPN-GATE keeps the local WireGuard interface available and remote peers initiate or refresh their relationship with it.
+
+"Server-side" here describes the operational topology, not a distinct WireGuard protocol role; WireGuard itself is peer-to-peer.
+
+This matters because the current managed-WireGuard implementation was sufficient for the experiments but its configuration contract is not yet sufficient for that target deployment.
+
+Current implementation facts:
+
+- a managed WireGuard Device may set a local `listen_port`;
+- every configured peer currently **must** contain an `endpoint`;
+- the adapter always renders that configured `Endpoint = address:port` into the peer configuration;
+- there is no current managed-peer form in which the remote endpoint is intentionally unspecified and learned/updated from an incoming authenticated peer;
+- there is no current peer-level `PersistentKeepalive` setting;
+- the current implementation also predates the generic Device Manager configuration needed to express "this Device requires constant presence".
+
+For the intended server-side deployment, at least the mandatory configured remote endpoint is too restrictive. A remote peer may have a dynamic/roaming address or may simply be intended to establish its current endpoint by initiating traffic toward the stable VPN-GATE listener.
+
+Therefore the existing experimental managed-WireGuard configuration must **not** be treated as the finished configuration contract for the first real deployment.
+
+Before that deployment, the requirement/configuration pass must determine at least:
+
+1. how a managed WireGuard peer expresses that no fixed remote `Endpoint` is required;
+2. how the server-side Device expresses the generic "constant presence / do not automatically release" property;
+3. whether `PersistentKeepalive` is needed for any supported peer topology and, if so, where that option belongs;
+4. which server-side peer facts are stable base configuration and which endpoint information is runtime-learned WireGuard state.
+
+This is primarily a configuration/technology-integration gap, not a reason to create a separate WireGuard lifecycle. The common managed-Device lifecycle remains applicable.
