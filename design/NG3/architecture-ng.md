@@ -1718,7 +1718,7 @@ Architectural decisions
    *Для каждого subject сохраняются только current problem flag и bounded degradation/recovery progress. Unbounded evidence history/replay journal отсутствуют.*
 
 4. `Availability is a priority modifier`
-   *Evidence не создает membership, direction или permission. Problem paths остаются structurally present и перемещаются ниже usable paths в effective order.*
+   *Evidence не создает membership, direction или permission. Problem paths остаются в наборе текущих разрешенных путей и перемещаются ниже usable paths в effective order.*
 
 5. `Sticky current active path is Profile state`
    *Current active path удерживается только для route-level failback semantics. Это не flow/session affinity и не conntrack ownership.*
