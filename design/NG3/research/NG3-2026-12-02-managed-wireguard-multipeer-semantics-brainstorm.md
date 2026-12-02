@@ -360,9 +360,11 @@ Therefore:
 - peer health alone must not be promoted to Profile/network availability evidence;
 - any payload-specific availability semantics remain separate.
 
-### 20.8 Stale realization-dependent evidence must be invalidated on ownership change
+### 20.8 Working hypothesis: stale realization-dependent evidence should be invalidated on ownership change
 
-If an exact payload prefix changes peer owner, evidence whose interpretation depended on the previous owner must no longer validate the new realization.
+This point is retained as a useful current hypothesis rather than as a confidently recovered earlier decision.
+
+If an exact payload prefix changes peer owner, evidence whose interpretation depended on the previous owner should no longer validate the new realization.
 
 This applies even if:
 
@@ -387,7 +389,7 @@ The currently intended model can be summarized as follows:
 8. Peer-specific technical health determines candidate viability but does not prove Profile or payload-network availability.
 9. Reserve peers are last-resort alternatives, not deficit fillers.
 10. Recovery/failback must avoid rapid ownership flapping through cooldown/backoff or equivalent hysteresis.
-11. Realization-dependent evidence becomes stale after a peer-owner change.
+11. Working hypothesis: realization-dependent evidence should become stale after a peer-owner change.
 12. Automatic peer balancing can be disabled; managed WireGuard remains valid without VPN-GATE taking over peer arbitration.
 
 This section supersedes any older brainstorming interpretation that conflicts with these points.
