@@ -1,10 +1,12 @@
 # NG3 DM architecture transfer log
 
-**Status:** working transfer ledger, nonnormative  
+**Status:** completed historical transfer ledger, nonnormative  
 **Date:** 2026-12-03  
 **Source architecture:** `ng3-device-manager-main-integration-20261128@8bc85a5e0abdc457512e15b08b205a0ed7f0c6e4`  
-**Target working branch:** `ng3-dm-refactor-20261202`  
-**Target pre-DM architecture baseline:** `37c0880086d19b4d85bb3c0fe22fedb680bbcd4b`
+**Historical target sequence:** `ng3-dm-refactor-20261202` -> `ng3-dm-transfer-20261203`  
+**Target pre-DM architecture baseline:** `37c0880086d19b4d85bb3c0fe22fedb680bbcd4b`  
+**Final transfer tip:** `ef48e71e882eedf79ef4654682452e8f5bc96bc5`  
+**Snapshot in `main-new`:** `34418ea15dcd03c98092dc8fd567c8cf59e790ec`
 
 ## Purpose
 
@@ -504,3 +506,23 @@ The target `design/NG3/config-model.md` currently does not yet describe the new
 `peer_balancing` configuration surface. This is not a missing DM-source architecture transfer
 and is therefore not changed by T-003; it remains a current-contract consistency/refactor
 finding for later work.
+
+
+## Transfer closure
+
+This ledger is closed.
+
+The final whole-source and side-branch audits found no remaining untransferred DM source file
+or known architecture-transfer item. Later cleanup restored the still-applicable process
+methodology and historical research/review artifacts discovered on adjacent branches.
+
+The completed transfer tree is
+`ng3-dm-transfer-20261203@ef48e71e882eedf79ef4654682452e8f5bc96bc5`.
+It was snapshotted unchanged into
+`main-new@34418ea15dcd03c98092dc8fd567c8cf59e790ec`.
+Post-snapshot source-tag and temporary-branch operations are recorded in
+`REF-HYGIENE.tsv` at
+`main-new@7893a2862346d5dba37a31061b8a46eacbd82402`.
+
+Any remaining current-contract gaps documented above belong to subsequent development and
+refactoring, not to an incomplete transfer.

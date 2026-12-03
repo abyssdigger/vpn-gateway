@@ -1,9 +1,12 @@
 # NG3 Device Manager transfer plan
 
-**Status:** working transfer plan, nonnormative  
+**Status:** completed historical transfer record, nonnormative  
 **Date:** 2026-12-03  
-**Source:** implemented Device Manager line  
-**Target working branch:** `ng3-dm-refactor-20261202`
+**Source:** implemented Device Manager line `ng3-device-manager-main-integration-20261128@8bc85a5e0abdc457512e15b08b205a0ed7f0c6e4`  
+**Historical working branches:** `ng3-dm-refactor-20261202`, then `ng3-dm-transfer-20261203`  
+**Final transfer tip:** `ef48e71e882eedf79ef4654682452e8f5bc96bc5`  
+**Snapshot in `main-new`:** `34418ea15dcd03c98092dc8fd567c8cf59e790ec`  
+**Post-snapshot ref-hygiene record:** `7893a2862346d5dba37a31061b8a46eacbd82402`
 
 ## Purpose
 
@@ -122,3 +125,29 @@ implemented DM work.
 Use current requirements to classify that work truthfully.
 
 During Phase 4, use the resulting explicit gaps as the development/refactoring backlog.
+
+
+## Closure
+
+Phases 0–3 are complete.
+
+Final closure checks established that:
+
+- the complete source-tree sweep against
+  `ng3-device-manager-main-integration-20261128@8bc85a5e0abdc457512e15b08b205a0ed7f0c6e4`
+  found no source file missing from the final transfer tree;
+- the DM-adjacent side-branch sweep was completed and the identified still-applicable
+  methodology plus orphaned research/review artifacts were restored before snapshot;
+- implementation, architecture, traceability, documentation and accepted evidence were
+  transferred without hiding known differences from the current requirement model;
+- the final transfer tip was
+  `ng3-dm-transfer-20261203@ef48e71e882eedf79ef4654682452e8f5bc96bc5`;
+- the normal snapshot published that exact tree to
+  `main-new@34418ea15dcd03c98092dc8fd567c8cf59e790ec`;
+- required source-tag / temporary-branch cleanup operations were recorded in
+  `REF-HYGIENE.tsv` by
+  `main-new@7893a2862346d5dba37a31061b8a46eacbd82402`.
+
+The transfer is therefore closed. Phase 4 is not part of this transfer record: remaining
+differences between the transferred implementation and current requirements are ordinary
+development/refactoring backlog.
