@@ -2818,20 +2818,15 @@ endpoint внутри Private network. Он наблюдает/проверяе�
 не управляет VPN session как таковой.
 
 **Implements:**
-- `VPNG-U001-R1.R3.R1` — [`full`]
+- `VPNG-U001-R1.R3.R1` — [`partial`]
+- `VPNG-U001-R1.R3.R1.R2.R1` — [`full`]
+- `VPNG-U001-R1.R3.R1.R3` — [`full`]
+- `VPNG-U001-R1.R3.R1.R3.R2` — [`full`]
+- `VPNG-U001-R1.R3.R1.R3.R2.R1` — [`full`]
+- `VPNG-U001-R1.R3.R1.R3.R2.R2` — [`full`]
+- `VPNG-U001-R1.R3.R1.R3.R2.R3` — [`partial`]
 - `VPNG-U001-R1.R4.R2.R1.R1` — [`full`]
 - `VPNG-U001-R4.R4.R6.R2.R5` — [`full`]
-- `VPNG-U001-R1.R3.R2` — [`full`]
-- `VPNG-U001-R1.R3.R3` — [`full`]
-- `VPNG-U001-R1.R3.R4` — [`full`]
-- `VPNG-U001-R1.R3.R4.R1` — [`full`]
-- `VPNG-U001-R1.R3.R4.R2` — [`full`]
-- `VPNG-U001-R1.R3.R4.R3` — [`full`]
-- `VPNG-U001-R1.R3.R4.R3.R1` — [`full`]
-- `VPNG-U001-R1.R3.R4.R4` — [`full`]
-- `VPNG-U001-R1.R3.R1.R2.R2.R2` — [`full`]
-- `VPNG-U001-R1.R3.R1.R2.R2.R3` — [`full`]
-- `VPNG-U001-R1.R3.R1.R2.R2.R6` — [`full`]
 - `VPNG-D001-R1.R1.R3` — [`full`]
 - `VPNG-D001-R1.R1.R5` — [`full`]
 
@@ -2878,15 +2873,27 @@ Architectural decisions
 **Evidence:** `EV-00300`
 
 **Материализация:** C.004 получает fresh inventory как для обычного binding, так и для
-read-only demand observation до A.012 и между ordinary/reserve attempts. Alpha использует
+read-only presence observation до A.012 и между ordinary/reserve attempts. Alpha использует
 tentative binding projection, не сохраняя ее next state; normal binding после lifecycle
-mutation выполняется заново. Release guard сверяет exact current binding generations с
-подтвержденной replacement policy. Локальные обязанности C.004 по
-`VPNG-U001-R1.R3.R1.R2.R2.R2`, `VPNG-U001-R1.R3.R1.R2.R2.R3` и
-`VPNG-U001-R1.R3.R1.R2.R2.R6` materialized полностью [`full`]: fresh structural endpoint
-observation и exact binding identity/generation до и после lifecycle mutation. Выбор и
-actuation demand принадлежат A.013/A.012; использование наблюдений подтверждено
-EV-00300/EV-00310.
+mutation выполняется заново. Stable logical path slots сохраняют exact
+`InterfaceIdentity(ifname, ifindex)` при сохранении текущего endpoint и освобождаются при его
+исчезновении; same-name replacement с новым generation получает binding только после fresh
+observation. Release guard сверяет exact current binding generations с подтвержденной
+replacement policy.
+
+Локальные обязанности C.004 по `VPNG-U001-R1.R3.R1.R2.R1`,
+`VPNG-U001-R1.R3.R1.R3`, `VPNG-U001-R1.R3.R1.R3.R2`,
+`VPNG-U001-R1.R3.R1.R3.R2.R1` и `VPNG-U001-R1.R3.R1.R3.R2.R2`
+materialized полностью [`full`]. Для `VPNG-U001-R1.R3.R1.R3.R2.R3` C.004 предоставляет
+точную generation boundary, по которой зависимое состояние может быть признано устаревшим,
+но само invalidation availability и иного owner-specific состояния принадлежит соответствующим
+владельцам; поэтому edge остается [`partial`]. Общий `VPNG-U001-R1.R3.R1` также [`partial`]:
+C.004 обеспечивает различимость и binding VPN-путей, но не владеет всей availability/failover
+семантикой этого parent.
+
+C.004 не владеет `warm_paths`, расчетом target/deficit или lifecycle demand. Его свежие
+presence/binding facts являются входами A.013/A.012; выбор и actuation demand принадлежат этим
+верхним компонентам. Использование наблюдений подтверждено EV-00300/EV-00310.
 
 ## [C.005] ForwardingGate
 
