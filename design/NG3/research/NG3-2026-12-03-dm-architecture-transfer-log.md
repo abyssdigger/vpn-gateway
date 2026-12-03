@@ -80,7 +80,7 @@ transfer item in this ledger.
 
 ## T-002 — managed Device demand/lifecycle core
 
-**Status:** in progress — `A.013 ManagedDeviceDemandCalculator`, `A.012 ManagedDeviceManager` and `D.001 ManagedVPNAdapter` transferred; remaining Space/C.004 integration areas pending
+**Status:** in progress — `A.013 ManagedDeviceDemandCalculator`, `A.012 ManagedDeviceManager`, `D.001 ManagedVPNAdapter` and `D.002 WireGuardPeerManager` transferred; remaining D.003/Space/C.004 integration areas pending
 
 ### Source areas
 
@@ -103,6 +103,8 @@ All source areas are from
   `dd050ddefacfe4fbeee2270413c8d1f9f956c609`.
 - `D.001 ManagedVPNAdapter` -> target commit
   `140ad8bc1208271bf6b35f7c85de7e1aa70be575`.
+- `D.002 WireGuardPeerManager` -> target commit
+  `eb6a85de46804fb545b815a5ac6c496cf4ca2129`.
 - Component architecture text was preserved as implemented; adaptations are limited to
   current requirement trace/materialization references plus explicit notes for requirement
   gaps introduced after the implemented DM revision.
@@ -199,11 +201,36 @@ transport endpoint; this is the known remainder for `VPNG-U001-R1.R5.R6` /
 `VPNG-U001-R1.R5.R6.R2`. WireGuard peer-selection/balancing architecture remains a separate
 transfer under the current `VPNG-U003-R5*` tree.
 
+#### D.002 WireGuard peer selection / ownership policy
+
+The transferred requirement basis is:
+
+- `VPNG-U003-R5` — local D.002 edge is currently [`partial`];
+- `VPNG-U003-R5.R1` — [`full`];
+- `VPNG-U003-R5.R2` — [`partial`];
+- `VPNG-U003-R5.R3` — [`partial`];
+- `VPNG-U003-R5.R4` — [`partial`];
+- `VPNG-U003-R5.R5` — [`partial`];
+- `VPNG-U003-R5.R7` — [`partial`];
+- `VPNG-U003-R5.R8` — [`partial`];
+- `VPNG-U003-R5.R9` — [`partial`];
+- `VPNG-U003-R5.R11` — [`partial`].
+
+The source D.002 semantic model is preserved as implemented-history rather than silently
+rewritten. It derives a recoverable group from `(Profile, managed WireGuard Device membership)`,
+with group-local peer order/reserve and optional per-group probing. The current requirement
+model instead derives alternatives from duplicate exact subnets inside the Device, keeps peer
+selection internal to the Device, uses Device-level peer order/reserve, and under
+`VPNG-U003-R5.R11.C1` currently permits only one probe point per Device. These mismatches are
+explicit refactor gaps. Current `VPNG-U003-R5.R6` and `VPNG-U003-R5.R10` are not covered
+by the transferred D.002 implementation.
+
 ### Required adaptations from the DM architecture
 
 1. Do not carry forward the old `R7*` requirement links.
-2. Do not carry forward Profile-derived WireGuard groups, `peer_order`, group-local peer
-   reserve semantics or the old D.002 semantic model.
+2. Preserve the implemented D.002 Profile-derived recoverable-group model as historical
+   architecture, but do not treat it as compliant with the current subnet-derived model:
+   group-local peer order/reserve and per-group probing are explicit refactor gaps.
 3. Do not make reclaim/set-cover implementation mechanics into product semantics unless the
    current requirement tree requires them.
 4. Preserve the separation:
@@ -220,6 +247,10 @@ transfer under the current `VPNG-U003-R5*` tree.
    `VPNG-U001-R1.R5.R6.R2` as [`partial`] because server-side/incoming WireGuard peers
    without a predefined remote transport endpoint were required only after the implemented
    DM revision.
+9. Preserve D.002 decisions as implemented-history. Map them to current `VPNG-U003-R5*`
+   only to the degree actually covered; keep the old Profile-derived group semantics visible
+   and mark the subnet-model, Device-level order/reserve, single-probe and missing cooldown /
+   independent outer failover differences as refactor gaps.
 
 ### Coverage finding resolved before A.013 transfer
 
