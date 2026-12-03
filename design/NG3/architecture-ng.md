@@ -1652,6 +1652,13 @@ semantic Device/Profile/binding/policy/availability contracts.
 - `VPNG-U001-R4.R3` — [`full`]
 - `VPNG-U001-R4.R4` — [`full`]
 - `VPNG-U001-R4.R5` — [`full`]
+- `VPNG-U001-R4.R4.R7` — [`partial`]
+- `VPNG-U001-R4.R4.R8` — [`none`]
+- `VPNG-U001-R4.R4.R9` — [`partial`]
+- `VPNG-U001-R4.R4.R10` — [`partial`]
+- `VPNG-U001-R4.R4.R11` — [`none`]
+- `VPNG-U001-R4.R4.R12` — [`partial`]
+- `VPNG-U001-R4.R4.R13` — [`partial`]
 - `VPNG-U001-R4.R4.R6.R2.R1` — [`full`]
 - `VPNG-U001-R4.R4.R6.R2.R5` — [`full`]
 - `VPNG-U001-R4.R4.R6.R3` — [`full`]
@@ -1667,6 +1674,16 @@ semantic Device/Profile/binding/policy/availability contracts.
 - `VPNG-D001-R1.R1.R3.R1` — [`full`]
 - `VPNG-D001-R1.R1.R3.R2` — [`full`]
 - `VPNG-D001-R1.R1.R5` — [`full`]
+
+**Current managed-configuration remainder:** перенесенная DM-реализация использует более ранний
+configuration contract. Явное управление задается наличием `managed_vpn`, а не текущим
+`managed = true|false`; `keep_present` отсутствует; `peer_balancing` отсутствует;
+peer order/reserve принадлежат Profile-derived recoverable group, а не WireGuard Device/peer;
+`warm_paths` имеет текущую базовую grammar, но ошибочно отклоняет достижимый только частично
+numeric target; release policy задана как `managed_reclaim = careful|strict`, а не текущим
+`device_release_policy = gentle|strict`. VPN-specific группа и secret-reference boundary
+существуют, но ее прежняя форма не считается окончательным текущим контрактом
+`VPNG-U001-R4.R4.R13`.
 
 **Constrained by:**
 - `VPNG-U001-R4.R4.R6.R2.R5.C1`
@@ -1697,6 +1714,49 @@ Architectural decisions
 
 7. `Rule-local path selector`
    *Device firewall rule имеет ровно один из трёх scopes: без `via` — все current paths Device; `via if <exact-ifname>` — current path этого Device с указанным exact interface name; `via peer <IPv4>` — current P2P path этого Device с указанным verified private/inner peer. Два вида `via` взаимоисключающи и не создают отдельного user-facing path object; peer не означает external VPN transport endpoint или payload address.*
+
+
+8. `Явное намерение управлять Device`
+   *Нормализованное намерение управления VPN существует только при наличии канонической `[device.<id>.managed_vpn]`. Отсутствие таблицы означает прежнее внешнее управление. Для `kind = "wireguard"` Adapter получает намерение создать один точный интерфейс, базовый адрес, ссылки на секреты и упорядоченный набор пиров. `expected_interfaces` для такого Device выводится из `managed_vpn.interface`, а не задается повторно.*
+
+   **Refactor gap:** *Это сохраненная реализованная semantics DM-ветки. Текущий `VPNG-U001-R4.R4.R7` требует отдельный boolean `managed` с default `false`; текущий `VPNG-U001-R4.R4.R8` дополнительно вводит `keep_present`, которого в перенесенной реализации нет. Наличие VPN-specific группы больше не должно само по себе быть общим признаком ownership.*
+
+9. `Производные транспортные разрешения и Profile-derived WireGuard groups`
+   *Для `kind = "wireguard"` UDP transport intent выводится из `endpoint` каждого peer, permanent `probe_target` нормализуется как отдельный технический /32, а каждый enabled `(Profile, managed WireGuard Device)` membership нормализуется в typed recoverable group с bundle из `Profile.destinations`. Optional `device_membership.<device>.peer_order` задает ordered subset peers и group-local `:reserve`; при отсутствии override используются все peers в declaration order как ordinary. Qualifying Profile availability description может быть переиспользовано как group endpoint description, но не как общий evidence verdict.*
+
+   **Refactor gap:** *Profile-derived group, group-local peer order/reserve и optional group endpoint являются implemented-history. Текущие `VPNG-U001-R4.R4.R11`, `VPNG-U001-R4.R4.R12` и `VPNG-U003-R5*` требуют явный Device-level `peer_balancing`, peer-local `reserve`, порядок пиров WireGuard Device и вывод альтернатив для каждой повторяющейся точной подсети внутри Device; Profile не должен выбирать/идентифицировать конкретные WireGuard peers.*
+
+10. `Секреты нормализуются как ссылки`
+   *ConfigurationAdapter проверяет только каноническое написание абсолютных ссылок на файлы секретов и не читает значение секрета. Проверка типа файла, владельца, прав доступа и свежего содержимого принадлежит D.001 непосредственно перед изменением базовой реализации. Нормализованные контракты и отчет о состоянии не содержат значения секрета.*
+
+   **Current mapping:** *Граница ответственности сохраняется. Конкретные старые имена полей и форма `managed_vpn` остаются implemented-history до завершения текущего VPN-specific configuration contract по `VPNG-U001-R4.R4.R13`.*
+
+11. `Конфигурационно заданное число теплых обычных путей`
+   *Profile нормализует canonical current field `warm_paths` как `0 | positive N | "all"`. Цель относится только к ordinary memberships; `:reserve` не входит в warm capacity. Отсутствие поля означает `"all"` для ordinary memberships. Конечное N больше суммарной configured ordinary capacity enabled memberships отклоняется до runtime mutation.*
+
+   **Refactor gap:** *Grammar `0 | positive N | "all"` и default `"all"` соответствуют текущему `VPNG-U001-R4.R4.R9`, но последнее предложение является исторической semantics и больше не соответствует текущим `VPNG-U001-R1.R3.R1.R2.R2` / `VPNG-U001-R1.R3.R1.R2.R2.R3`: numeric target выше настроенной capacity не должен отклоняться только по этой причине и должен оставаться наблюдаемым deficit.*
+
+12. `Общая политика освобождения управляемых VPN`
+   *Canonical current surface принимает одно domain-level поле `managed_reclaim = "careful" | "strict"`; отсутствие поля нормализуется в `careful`. Иные значения, типы и локальные Profile/Device overrides отклоняются до network mutation. A.002 выпускает typed normalized value в `CurrentConfig`, снимая это расширение перед frozen Release-1 parser. A.012 потребляет его; A.013 не получает reclaim policy. В реализованной DM-ветке `parse_current_config` нормализует поле в `CurrentConfig.managed_reclaim: ManagedReclaimPolicy` (`CAREFUL` по умолчанию, `STRICT` при opt-in); direct Profile/Device override отвергается даже на disabled placeholders.*
+
+   **Refactor gap:** *Текущий `VPNG-U001-R4.R4.R10` задает внешний контракт `device_release_policy = "gentle" | "strict"` с default `gentle`. Старая форма и название `careful` сохраняются как implemented-history; release policy по-прежнему не должна становиться входом A.013 или менять условия включения managed Device.*
+
+**Implemented-history materialization:** в исходной DM-ветке `parse_current_config` в
+`design/NG3/code/python/rou/release1_config.py` строго разбирает `managed_vpn`, сохраняет
+внешний Device mode при отсутствии `managed_vpn`, выводит exact binding/UDP transport intent,
+нормализует ordered WireGuard peers, secret refs и permanent `probe_target /32`, а также
+публикует typed `CurrentConfig.wireguard_groups`. Каждая старая group identity — точный
+`(profile_id, device_id)`; prefixes берутся из `Profile.destinations`; peer memberships
+получаются из optional `device_membership.<device>.peer_order` либо default all-peer order;
+qualifying Profile availability description нормализуется как optional group description.
+Invalid nonmember Device detail, unknown/duplicate peer и unknown membership suffix
+отклоняются до runtime materialization.
+
+Та же исходная materialization нормализует `CurrentConfig.warm_paths`, включая историческую
+проверку configured ordinary capacity, и `CurrentConfig.managed_reclaim`. D.002 исходной
+реализации потребляет `CurrentConfig.wireguard_groups` напрямую. Эти implementation/evidence
+артефакты еще не считаются перенесенными в clean-history branch только из-за переноса
+архитектуры; их перенос и восстановление traceability относятся к следующему этапу.
 
 
 ## [A.003] AvailabilityDescriptionResolver
