@@ -80,7 +80,7 @@ transfer item in this ledger.
 
 ## T-002 — managed Device demand/lifecycle core
 
-**Status:** in progress — `A.013 ManagedDeviceDemandCalculator` and `A.012 ManagedDeviceManager` transferred; remaining realization/Space integration areas pending
+**Status:** in progress — `A.013 ManagedDeviceDemandCalculator`, `A.012 ManagedDeviceManager` and `D.001 ManagedVPNAdapter` transferred; remaining Space/C.004 integration areas pending
 
 ### Source areas
 
@@ -101,6 +101,8 @@ All source areas are from
 - `A.012 ManagedDeviceManager` -> target commits
   `e66ff782328c62eab6366e20988d8664a0b0b47a` and
   `dd050ddefacfe4fbeee2270413c8d1f9f956c609`.
+- `D.001 ManagedVPNAdapter` -> target commit
+  `140ad8bc1208271bf6b35f7c85de7e1aa70be575`.
 - Component architecture text was preserved as implemented; adaptations are limited to
   current requirement trace/materialization references plus explicit notes for requirement
   gaps introduced after the implemented DM revision.
@@ -179,17 +181,23 @@ is the later-added `keep_present` source of lifecycle demand under
 
 #### D.001 managed VPN realization boundary
 
-The current basis is primarily:
+The transferred requirement basis is:
 
 - `VPNG-U001-R1.R5`;
 - `VPNG-U001-R1.R5.R1`;
 - `VPNG-U001-R1.R5.R2`;
 - `VPNG-U001-R1.R5.R2.R1`;
 - `VPNG-U001-R1.R5.R5`;
-- `VPNG-U001-R1.R5.R6`.
+- `VPNG-U001-R1.R5.R6` — local D.001 edge is currently [`partial`];
+- `VPNG-U001-R1.R5.R6.R1`;
+- `VPNG-U001-R1.R5.R6.R2` — local D.001 edge is currently [`partial`].
 
-VPN-technology-specific WireGuard requirements remain outside this generic transfer until the
-WireGuard architecture is processed separately.
+The implemented managed-WireGuard configuration contract requires an explicit transport
+`endpoint` for every peer. Therefore the transferred implementation does not yet cover the
+later server-side/incoming-peer requirement where a peer may have no predefined remote
+transport endpoint; this is the known remainder for `VPNG-U001-R1.R5.R6` /
+`VPNG-U001-R1.R5.R6.R2`. WireGuard peer-selection/balancing architecture remains a separate
+transfer under the current `VPNG-U003-R5*` tree.
 
 ### Required adaptations from the DM architecture
 
@@ -208,6 +216,10 @@ WireGuard architecture is processed separately.
 7. Preserve A.012 reclaim/lifecycle decisions as implemented. Record `VPNG-U001-R1.R5.R3`
    as [`partial`] because `keep_present` was added to the requirement model after that
    implementation and is not yet a lifecycle-demand input.
+8. Preserve D.001 decisions as implemented. Record `VPNG-U001-R1.R5.R6` and
+   `VPNG-U001-R1.R5.R6.R2` as [`partial`] because server-side/incoming WireGuard peers
+   without a predefined remote transport endpoint were required only after the implemented
+   DM revision.
 
 ### Coverage finding resolved before A.013 transfer
 
