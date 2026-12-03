@@ -1,9 +1,8 @@
 # VPN-GATE NG3 — Requirements
 
-**Status:** NG3 design-cycle draft  
-**Cycle:** `ng3-research-20261120-requirement-purpose-parent-consistency-30m`  
+**Status:** current normative NG3 requirement tree  
 **Normative model:** `design/requirements-model.md`  
-**Architecture status:** no NG2 architecture is inherited automatically
+**Architecture:** `design/NG3/architecture-ng.md`
 
 Внешние основания нормативно значимых свойств, которые нельзя проверить непосредственно
 по этому дереву требований, перечислены в каноническом реестре
@@ -17,8 +16,8 @@ trees remain subject to normal requirement/constraint review.
 Current NG3 requirement namespaces are:
 
 - `VPNG-Uxxx` — user/product behavior and safety expectations;
-- `VPNG-D0xx` — project-holder development-cost requirements;
-- `VPNG-M0xx` — project-holder operational/maintenance-cost requirements.
+- `VPNG-D0xx` — projectholder development-cost requirements;
+- `VPNG-M0xx` — projectholder operational/maintenance-cost requirements.
 
 The namespace letter/range classifies the optimized concern; it does not change Requirement /
 Constraint ancestry semantics.
@@ -26,9 +25,9 @@ Constraint ancestry semantics.
 Canonical compact form:
 
 ```text
-- **[PRODUCT0001]** Basis | Statement [decomposition: complete|incomplete] [open|pending_closure|closed|rejected_closure|postponed|permanent]       — primary R
-    - **[PRODUCT0001-R...]** Purpose | Statement [decomposition: complete|incomplete] [open|pending_closure|closed|rejected_closure|postponed|permanent] — derived R
-        - **[PRODUCT0001-...C...]** Reason | Statement [decomposition: complete|incomplete] [open|pending_closure|closed|rejected_closure|postponed|permanent] — C
+- **[PRODUCT0001]** Basis | Statement [decomposition: complete|incomplete] [<requirement-status>]       — primary R
+    - **[PRODUCT0001-R...]** Purpose | Statement [decomposition: complete|incomplete] [<requirement-status>] — derived R
+        - **[PRODUCT0001-...C...]** Reason | Statement [decomposition: complete|incomplete] [<requirement-status>] — C
 ```
 
 The normative tree is rendered as a real nested Markdown list: each requirement-tree level
@@ -42,13 +41,9 @@ source answering «откуда это требование взято?». For a
 **зачем**; for a constraint it answers **почему**. The part after `|` is the normative
 statement.
 
-Every normative Requirement/Constraint has exactly one requirement status:
-[`open`] means the accepted node is active but has no sufficient closure candidate yet;
-[`pending_closure`] means an architecture candidate exists but is not yet accepted;
-[`closed`] means it has been accepted as sufficient for the current scope;
-[`rejected_closure`] means the candidate failed acceptance;
-[`postponed`] means the accepted obligation is explicitly outside the current development/release frontier;
-[`permanent`] means the obligation remains continuously applicable and is not subject to finite architecture closure.
+Every normative Requirement/Constraint has exactly one requirement status. The canonical
+requirement-status enum and the semantics of each status are defined only in
+`design/requirements-model.md`; this document uses those labels without redefining them.
 Requirements do not list the architectural decisions themselves; those are found by searching
 architecture documents for the requirement/constraint ID.
 
@@ -408,7 +403,6 @@ NG3 requirement merely because it existed before.
         - **[VPNG-U003-R5.R9]** *Чтобы восстановление более предпочтительного пира не вызывало ненужного переключения уже работающей подсети.* | Текущий пригодный не-reserve пир резервируемой подсети должен сохраняться при восстановлении более предпочтительного не-reserve пира; текущий `reserve`-пир должен уступать пригодному не-reserve пиру. [`decomposition`: `complete`] [`open`]
         - **[VPNG-U003-R5.R10]** *Чтобы недоступность резервируемой подсети через все разрешённые пиры не приводила к непрерывным переключениям и проверкам без паузы.* | Повторный перебор пиров для поиска доступного должен предусматривать механизмы замедления перебора. [`decomposition`: `complete`] [`open`]
         - **[VPNG-U003-R5.R11]** *Чтобы технически исправный пир не считался пригодным для подсети, которая через него фактически недоступна.* | Пир должен считаться пригодным для резервируемой подсети только после подтверждения доступности этой подсети через него; подтверждение технической пригодности самого пира для этого недостаточно. [`decomposition`: `incomplete`] [`open`]
-            - **[VPNG-U003-R5.R11.C1]** *Поскольку необходимость многосетевой проверки доступности WireGuard Device пока не подтверждена отдельным продуктовым решением.* | До отдельного решения VPN-GATE не должен реализовывать отдельный probing для каждой резервируемой подсети WireGuard Device; проверка доступности должна использовать одну точку проверки на Device. [`decomposition`: `complete`] [`closed`]
 
         - **[VPNG-U003-R5.C1]** *Поскольку поддержка нескольких альтернативных пиров одного WireGuard Device требует отдельного управления peer-specific `AllowedIPs`, проверки пригодности и переключения внутри одного transport Device, а первоначальный Release 1 может обеспечивать многопутность через отдельные VPN Devices/paths.* | Первый Release 1 не обязан поддерживать использование нескольких пиров одного WireGuard Device как альтернативных путей к одной удалённой сети. [`decomposition`: `complete`] [`non_arch`]
 
@@ -447,7 +441,7 @@ NG3 requirement merely because it existed before.
 
 ## Development cost
 
-- **[VPNG-D001]** *Основание: общие принципы разработки, навязанные владельцем проекта.* | Проект должен обеспечивать инженерные свойства и практики, снижающие стоимость безопасной разработки, изменения и сопровождения разрабатываемого продукта без ослабления принятых продуктовых и эксплуатационных требований. [`decomposition`: `incomplete`] [`permanent`]
+- **[VPNG-D001]** *Основание: projectholder установил общие принципы разработки.* | Проект должен обеспечивать инженерные свойства и практики, снижающие стоимость безопасной разработки, изменения и сопровождения разрабатываемого продукта без ослабления принятых продуктовых и эксплуатационных требований. [`decomposition`: `incomplete`] [`permanent`]
 
     - **[VPNG-D001-R1]** *Чтобы стоимость разработки и сопровождения продукта не росла из-за неоправданной универсальности или хрупкой связанности реализации.* | Разработчики и применяемые в проекте AI-инструменты должны иметь возможность безопасно развивать и сопровождать продукт без превращения его в неоправданно универсальную систему или хрупкий монолит. [`decomposition`: `complete`] [`closed`]
 
@@ -493,7 +487,7 @@ NG3 requirement merely because it existed before.
 
                 - **[VPNG-D001-R1.R1.R8.C2]** *Поскольку перенос ещё меняющегося `rou` в Rust создаёт второй исполняемый источник истины, заставляет синхронно переделывать две реализации при каждом архитектурном решении и расходует время до того, как само поведение доказано.* | Rust-transition production runtime `rou` не должен становиться текущей разработческой работой, пока целевой набор решений `rou` для соответствующего production boundary не реализован как связный executable Python reference и не апробирован на достаточном unit/integration/operational evidence. До выполнения этого gate новые Rust-порты `rou`, production cutover и расширение Rust runtime surface должны быть postponed; Python остаётся единственной текущей executable reference implementation для проверки меняющейся семантики. После выполнения gate переход на Rust выполняется как implementation replacement с сохранением уже доказанных contracts. [`decomposition`: `complete`] [`non_arch`]
 
-                - **[VPNG-D001-R1.R1.R8.C3]** *Поскольку project holder отдельно исключил host-routing helper из автоматического language cutover и требует рассматривать его перенос на Rust как самостоятельное проектное решение, а не как неявное следствие общей production-runtime boundary.* | Реализации host-routing helper, выполняющие `VPNG-U001-R5.R1` и `VPNG-U001-R5.R2`, могут оставаться на Python после первого product release и после перевода остальной целевой production runtime boundary на Rust. Требование `VPNG-D001-R1.R1.R8` само по себе не является основанием для их переноса на Rust. Такой перенос допускается только после отдельного явного решения project holder; до этого Python implementation helper'а является разрешённой production implementation для этой ограниченной ответственности. [`decomposition`: `complete`] [`non_arch`]
+                - **[VPNG-D001-R1.R1.R8.C3]** *Поскольку projectholder отдельно исключил host-routing helper из автоматического language cutover и требует рассматривать его перенос на Rust как самостоятельное проектное решение, а не как неявное следствие общей production-runtime boundary.* | Реализации host-routing helper, выполняющие `VPNG-U001-R5.R1` и `VPNG-U001-R5.R2`, могут оставаться на Python после первого product release и после перевода остальной целевой production runtime boundary на Rust. Требование `VPNG-D001-R1.R1.R8` само по себе не является основанием для их переноса на Rust. Такой перенос допускается только после отдельного явного решения projectholder; до этого Python implementation helper'а является разрешённой production implementation для этой ограниченной ответственности. [`decomposition`: `complete`] [`non_arch`]
 
                 - **[VPNG-D001-R1.R1.R8.R1]** *Чтобы выбор Rust для production runtime не запрещал более дешевые и удобные инструменты там, где их свойства не входят в runtime safety/performance boundary продукта.* | Другие языки допускаются для disposable experiments, evidence/CI harnesses, test fixtures, build/install tooling, code generation и исследовательских/reference implementations, если такой код не становится частью окончательной production runtime implementation boundary. [`decomposition`: `complete`] [`closed`]
 
@@ -527,7 +521,7 @@ NG3 requirement merely because it existed before.
 
 ## Operational cost
 
-- **[VPNG-M001]** *Основание: общие принципы эксплуатации, навязанные владельцем проекта.* | VPN-GATE должен обладать эксплуатационными свойствами, снижающими стоимость его администрирования, диагностики и повседневной эксплуатации без ослабления принятых продуктовых и safety-гарантий. [`decomposition`: `incomplete`] [`permanent`]
+- **[VPNG-M001]** *Основание: projectholder установил общие принципы эксплуатации.* | VPN-GATE должен обладать эксплуатационными свойствами, снижающими стоимость его администрирования, диагностики и повседневной эксплуатации без ослабления принятых продуктовых и safety-гарантий. [`decomposition`: `incomplete`] [`permanent`]
 
     - **[VPNG-M001-R1]** *Чтобы снизить стоимость эксплуатации VPN-GATE за счёт предсказуемых lifecycle-операций и применения конфигурации без ручного восстановления внутренних сетевых объектов.* | Оператор должен иметь возможность предсказуемо запускать, эксплуатировать, обновлять конфигурацию, перезапускать и останавливать VPN-GATE без ручной уборки или восстановления внутренних сетевых объектов продукта. [`decomposition`: `complete`] [`closed`]
 

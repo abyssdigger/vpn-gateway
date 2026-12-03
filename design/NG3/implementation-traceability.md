@@ -1,14 +1,14 @@
-# NG3 production implementation trace
+# NG3 executable reference implementation trace
 
 **Status:** normative architecture trace manifest  
 **Architecture:** `design/NG3/architecture-ng.md`  
-**Scope:** production Python reference runtime under `design/NG3/code/python/rou/*.py`
+**Scope:** current executable Python reference implementation under `design/NG3/code/python/rou/*.py`
 
-This manifest is the exhaustive code-to-architecture edge for the current Python reference runtime. Every production Python unit appears exactly once below and resolves to one or more component specs. The referenced component specs own normative requirement traceability.
+This manifest is the exhaustive code-to-architecture edge for the current executable Python reference implementation. Every current reference implementation unit appears exactly once below and resolves to one or more component specs. The referenced component specs own normative requirement traceability.
 
-A production unit without a normal requirement path may appear only under `Architecture debt` with an explicit reason. Such an entry is a visible finding, not an accepted substitute for requirements.
+A current executable reference unit without a normal requirement path may appear only under `Architecture debt` with an explicit reason. Such an entry is a visible finding, not an accepted substitute for requirements.
 
-## Trace: `A.001`, `A.011`, `E.001`
+## Trace: `A.001`, `A.004`, `A.007`, `A.008`, `A.011`, `A.012`, `C.001`, `D.001`, `D.002`, `D.003`, `E.001`
 
 - `design/NG3/code/python/rou/alpha_runtime.py`
 
@@ -41,8 +41,9 @@ A production unit without a normal requirement path may appear only under `Archi
 - `design/NG3/code/python/rou/availability_confirmation.py`
 - `design/NG3/code/python/rou/availability_manager.py`
 - `design/NG3/code/python/rou/availability_routing_state.py`
+- `design/NG3/code/python/rou/confirmed_current_use.py`
 
-## Trace: `A.004`, `A.007`, `C.001`, `C.003`
+## Trace: `A.004`, `A.007`, `C.001`, `C.003`, `D.002`
 
 - `design/NG3/code/python/rou/linux_availability_cycle.py`
 
@@ -68,9 +69,49 @@ A production unit without a normal requirement path may appear only under `Archi
 - `design/NG3/code/python/rou/probe_precondition.py`
 - `design/NG3/code/python/rou/probe_runtime.py`
 
+## Trace: `A.007`, `C.001`, `D.002`
+
+- `design/NG3/code/python/rou/probe_plane_desired.py`
+
 ## Trace: `A.008`, `A.009`
 
 - `design/NG3/code/python/rou/runtime_status.py`
+
+## Trace: `A.004`, `A.012`
+
+- `design/NG3/code/python/rou/accepted_effective_state.py`
+
+The #41 runtime composition applies the existing A.013 calculator to independently
+admitted exact lifecycle capacity for obligations and current status, preserving raw
+pre-prune contribution evidence. This does not add another calculator or lifecycle owner.
+Implementation evidence and exact-candidate independent acceptance are recorded under EV-00310.
+
+## Trace: `A.012`
+
+- `design/NG3/code/python/rou/managed_device_manager.py`
+- `design/NG3/code/python/rou/managed_reclaim_projection.py`
+- `design/NG3/code/python/rou/managed_reclaim_runtime.py`
+
+## Trace: `A.013`
+
+- `design/NG3/code/python/rou/managed_device_demand.py`
+
+## Trace: `C.001`, `C.008`, `D.002`
+
+- `design/NG3/code/python/rou/wireguard_group_probe_executor.py`
+- `design/NG3/code/python/rou/wireguard_peer_probe_executor.py`
+
+## Trace: `A.001`, `C.001`, `D.001`, `D.002`, `D.003`
+
+- `design/NG3/code/python/rou/wireguard_peer_runtime.py`
+
+## Trace: `D.002`
+
+- `design/NG3/code/python/rou/wireguard_peer_manager.py`
+
+## Trace: `D.003`
+
+- `design/NG3/code/python/rou/wireguard_peer_ownership.py`
 
 ## Trace: `A.011`
 
@@ -87,6 +128,9 @@ A production unit without a normal requirement path may appear only under `Archi
 
 ## Trace: `C.001`
 
+- `design/NG3/code/python/rou/bound_probe_policy.py`
+- `design/NG3/code/python/rou/wireguard_group_probe_policy.py`
+- `design/NG3/code/python/rou/wireguard_peer_probe_policy.py`
 - `design/NG3/code/python/rou/device_firewall_compiler.py`
 - `design/NG3/code/python/rou/device_firewall_desired.py`
 - `design/NG3/code/python/rou/device_firewall_policy_compiler.py`
@@ -156,6 +200,10 @@ A production unit without a normal requirement path may appear only under `Archi
 - `design/NG3/code/python/rou/structural_policy_plan.py`
 - `design/NG3/code/python/rou/structural_policy_transaction.py`
 - `design/NG3/code/python/rou/structural_routing_inventory.py`
+
+## Trace: `D.001`
+
+- `design/NG3/code/python/rou/managed_wireguard_adapter.py`
 
 ## Trace: `C.004`
 

@@ -59,6 +59,12 @@ from .domain import (
     StructuralConfig,
 )
 from .release1_config import (
+    parse_current_config,
+    ManagedWireGuardPeerConfig,
+    ManagedWireGuardConfig,
+    ManagedVpnKind,
+    CurrentConfigError,
+    CurrentConfig,
     Release1Config,
     Release1ConfigError,
     parse_release1_config,
@@ -105,6 +111,10 @@ from .managed_network_domain import (
 from .linux_availability_cycle import (
     LinuxAvailabilityCycleResult,
     LinuxAvailabilityCycleStatus,
+    LinuxProbePlanePreparationResult,
+    LinuxProbePlanePreparationStatus,
+    complete_linux_availability_cycle_once,
+    prepare_linux_availability_probe_plane_once,
     run_linux_availability_cycle_once,
 )
 from .linux_forwarding_gate import (
@@ -374,6 +384,7 @@ from .network_policy_layout import (
     PayloadPolicyAllocation,
     ProbePolicyAllocation,
     ProbePolicyOwner,
+    WireGuardGroupProbeOwner,
     ProbeRoutingDemand,
     RouteMetricPlatformSpace,
     allocate_network_policy_layout,
@@ -420,6 +431,7 @@ from .probe_precondition import (
     ProbeExecutionContextKey,
     ProbeExecutionPrecondition,
     verify_probe_execution_precondition,
+    verify_probe_execution_precondition_scoped,
 )
 from .probe_routing_compare import (
     ProbeRoutingComparison,
@@ -520,6 +532,12 @@ from .route_priority_domain_builder import (
 )
 
 __all__ = [
+    "parse_current_config",
+    "ManagedWireGuardPeerConfig",
+    "ManagedWireGuardConfig",
+    "ManagedVpnKind",
+    "CurrentConfigError",
+    "CurrentConfig",
     "AvailabilityDescriptionResolutionError",
     "AvailabilityManager",
     "AvailabilityManagerError",
@@ -774,6 +792,7 @@ __all__ = [
     "SubprocessProbeCommandRunner",
     "ProbeRuleSpec",
     "ProbePolicyOwner",
+    "WireGuardGroupProbeOwner",
     "ProbeRoutingDemand",
     "ProfilePrefixFragment",
     "ProfilePrefixPartitionError",
@@ -828,6 +847,7 @@ __all__ = [
     "resolve_availability_probe_intents",
     "build_probe_desired_assembly",
     "verify_probe_execution_precondition",
+    "verify_probe_execution_precondition_scoped",
     "execute_probe_attempt_once",
     "project_availability_routing",
     "run_availability_observation_tick",
@@ -873,5 +893,7 @@ __all__ = [
     "prepare_payload_nft_scaffold_once",
     "project_device_bindings",
     "realize_direct_device_path_routes",
+    "complete_linux_availability_cycle_once",
+    "prepare_linux_availability_probe_plane_once",
     "run_linux_availability_cycle_once",
 ]

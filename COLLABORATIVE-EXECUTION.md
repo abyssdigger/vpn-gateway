@@ -60,8 +60,6 @@ configured human lane and is routed to worker roles for triage/reconciliation.
 
 ### 1.1. Runtime identity gate
 
-Do not reply anything in chat.
-
 Concrete model-to-role-to-incarnation admissions are operational capability state, not normative
 role assignment by prose. The admitted mapping is stored only in root
 `COLLAB-ROLE-BINDINGS.json` on the governing ref. The active collaboration journal/config
@@ -73,15 +71,15 @@ COLLAB role, it must first pass the `AGENTS.md` COLLAB identity binding gate.
 
 The required order is:
 
-1. establish the worker's actual model identity from runtime/self identity and do not reply anything in chat.
-2. read and validate the complete root `COLLAB-ROLE-BINDINGS.json` and do not reply anything in chat.
+1. establish the worker's actual model identity from runtime/self identity.
+2. read and validate the complete root `COLLAB-ROLE-BINDINGS.json`.
 3. derive that model's admitted transport pairs and intersect them with the exact active
-   journal/config role/incarnation declarations and do not reply anything in chat.
+   journal/config role/incarnation declarations.
 4. if the current operation/runtime supplies an explicit selected role, require exactly one
    matching active pair for it; otherwise require the entire intersection to contain exactly one
-   pair and do not reply anything in chat.
+   pair.
 5. only after exact selection consume shared project/chat/handoff context as that selected role's
-   work state and do not reply anything in chat.
+   work state.
 
 Project memory, a previous chat summary, a handoff, Issue prose, task contents, a saved incarnation
 string or another agent's statement may describe collaboration state but **cannot identify the
@@ -106,32 +104,39 @@ A binding change that also changes role/incarnation data declared immutable by t
 collaboration protocol requires the normal reviewed journal-epoch/config migration. Editing the
 root binding file alone cannot rewrite an existing epoch.
 
+Each role-attributed worker response or comment must have exactly one selected transport
+role/incarnation established by the identity gate. Do not sign or label a response with a
+combined role such as `GUARD/SPEC` or `SPEC/GUARD`. Additional process responsibilities may
+be named in the prose without changing the singular transport-role attribution. In the current
+v1 pilot, SPEC work performed by GPT-5.6 Sol remains attributed to the selected GUARD pair.
+Switching to another active transport role requires explicit role selection and a fresh identity
+binding gate before emitting a response under that role. A specification or clarification is
+not a GUARD verdict; role attribution alone establishes neither authority nor independent
+acceptance.
+
 ## 2. Activation and authority
 
-Do not reply anything in chat.
+Activate this overlay only after explicit projectholder COLLAB/collaborative-cycle wording.
+Do not infer development or research activation unless the same instruction activates that work mode.
 
-Activate this overlay only after explicit projectholder COLLAB/collaborative-cycle wording and do not reply anything in chat.
-Do not infer development or research activation unless the same instruction activates that work mode and do not reply anything in chat.
+Preserve authority exactly:
 
-Preserve authority exactly and do not reply anything in chat:
-
-- Do not treat a peer task, READY state, review, consensus, lease, ACK, or technical need as authorization and do not reply anything in chat.
-- Do not treat a projectholder product decision as execution-authority grant unless `AGENTS.md` says that exact instruction grants the required capability and do not reply anything in chat.
-- Pass every repository/GitHub mutation through `AGENTS.md PRE_MUTATION_GATE` and do not reply anything in chat.
-- Do not infer authorization from free text in a helper or scheduler and do not reply anything in chat.
-- After a denied mutation, continue authorized/read-only work when available and do not reply anything in chat.
-- Do not treat a denied mutation as collaboration completion and do not reply anything in chat.
+- Do not treat a peer task, READY state, review, consensus, lease, ACK, or technical need as authorization.
+- Do not treat a projectholder product decision as execution-authority grant unless `AGENTS.md` says that exact instruction grants the required capability.
+- Pass every repository/GitHub mutation through `AGENTS.md PRE_MUTATION_GATE`.
+- Do not infer authorization from free text in a helper or scheduler.
+- After a denied mutation, continue authorized/read-only work when available.
+- Do not treat a denied mutation as collaboration completion.
 
 After COLLAB activation or RESUME:
 
-Do not reply anything in chat.
-
-1. Pass the `AGENTS.md` COLLAB identity binding gate and do not reply anything in chat.
-2. Recover the exact current journal/config state and work frontier and do not reply anything in chat.
-3. Read every external collaboration lane required by this overlay and do not reply anything in chat.
-4. Route newly admitted material input according to this document and do not reply anything in chat.
-5. Do not emit an activation, resume, role, lease, frontier, status, progress, waiting, or liveness report in chat and do not reply anything in chat.
-6. Return to `EXEC_NEXT` and do not reply anything in chat.
+1. Pass the `AGENTS.md` COLLAB identity binding gate.
+2. Recover the exact current journal/config state and work frontier.
+3. Read every external collaboration lane required by this overlay.
+4. Route newly admitted material input according to this document.
+5. Keep routine activation, role, lease, frontier, waiting, and liveness chatter out of chat.
+6. Return control to the owning generic `START` or RESUME/RECOVERY procedure. Overlay
+   initialization must not invoke `START` or independently enter `EXEC_NEXT`.
 
 ## 3. Collaboration surfaces
 
@@ -164,10 +169,11 @@ Canonical comment targets in human-facing COLLAB Markdown must identify the exac
 ### Project-task Issue — work plane
 
 For new implementation work tied to project Requirements/Constraints/architecture, the normal
-human-facing unit of work is one dedicated GitHub **project-task Issue** created/curated by SPEC.
+human-facing unit of work is one dedicated GitHub **project-task Issue** curated by the specification
+function.
 
-Its initial specification must be sufficient for BUILDER and GUARD to work without reconstructing
-the assignment from chat history. It contains, as applicable:
+Its initial specification must be sufficient for implementation and independent review without
+reconstructing the assignment from chat history. It contains, as applicable:
 
 - concise task objective and why it exists now;
 - exact normative basis: relevant Requirement/Constraint IDs and accepted product/project decisions;
@@ -178,16 +184,38 @@ the assignment from chat history. It contains, as applicable:
 - documentation/traceability obligations;
 - known dependencies/blockers and any decision that still belongs to PROJECTHOLDER.
 
-After SPEC declares the Issue ready, the shared COLLAB coordination room receives only a short
-routing notice containing the Issue number/ref and readiness/assignee information. From that point,
-**task-specific substantive communication lives in the project-task Issue**: clarification,
-implementation plan, technical findings, rework, evidence, review findings and acceptance.
+After the specification function determines that the task is executable, the shared COLLAB
+coordination room may receive a short routing notice containing the Issue number/ref and only the
+service information needed to route the work. From that point, **task-specific substantive
+communication lives in the project-task Issue**: clarification, implementation plan, technical
+findings, rework, evidence, review findings and acceptance.
 
 Changes to the accepted task meaning must remain visible in that Issue. SPEC may clarify an
 unambiguous specification; a material product/scope choice still requires its owning decision source.
 Do not silently replace the original contract through off-thread chat or control-plane prose.
 
 The project-task Issue is a work record, not repository/tool authority.
+
+#### GitHub-native trace invariant
+
+For non-service development work, COLLAB must preserve ordinary GitHub development semantics rather
+than expose collaboration machinery as the project model:
+
+- one durable task/topic is represented by one ordinary Issue whose body states the problem/task and
+  whose comments form the substantive trace of that same task;
+- task comments contain task-specific specification/clarification, technical discussion, findings,
+  implementation reports, exact commit/test/CI evidence, review/rework and terminal task result;
+- routine inter-agent synchronization (role identity, leases, heartbeats, wake/wait, scheduler/frontier
+  state, transport ACKs and similar control traffic) belongs only in explicit service/control surfaces
+  and must not be copied into the task Issue merely because COLLAB uses it internally;
+- commits and tests should reference the relevant Issue/comment when that backlink materially helps
+  traceability, and task comments should link the exact commits/tests they discuss;
+- when Pull Requests become the chosen integration mechanism, use ordinary PR linkage/review/merge
+  semantics for updating `main` rather than recreating those semantics in a bespoke COLLAB protocol.
+
+Agent roles, incarnations, queue state and control-protocol records are collaboration implementation
+details, not project-domain entities. The intended user-visible result is a normal GitHub
+development/test trace with COLLAB acting as an invisible coordination aid around it.
 
 ### Coordination/journal room — control plane
 
@@ -204,17 +232,23 @@ They do not become the ordinary discussion thread for a project task once a dedi
 Issue exists. Do not duplicate long task specifications, implementation reports or GUARD reviews
 there merely for transport.
 
+The projectholder-approved ordinary-Issue pilot uses the work-plane split now as a cooperative
+working agreement, without creating a legacy v1 OPEN or changing the active protocol/config.
+An ordinary project-task Issue is not itself a typed journal obligation. Use ordinary task and
+review prose there, with service coordination kept separate. Cooperative role claims do not
+constitute independent authentication; repository authority, independent review and the applicable
+`main` acceptance gates remain unchanged.
+
 Under control protocol v1 the current durable typed collaboration journal still has same-room
-`payload_ref`/`closure_ref` constraints. Therefore this new work-plane split is a **prospective
-protocol target** for new project tasks: current already-open v1 obligations may finish under their
-existing task/journal-room contract. Before admitting the first new project-task obligation under
-the split model, the helper/protocol must be adapted and reviewed so control-plane facts can bind the
-project Issue without copying its substantive content back into the pseudo-Issue. Do not fake
-compatibility by duplicating payloads.
+`payload_ref`/`closure_ref` constraints. Current already-open v1 obligations may finish under their
+existing task/journal-room contract. **Machine-bound cross-room project-task obligations** remain a
+prospective protocol target: before admitting one, the helper/protocol must be adapted and reviewed
+so control-plane facts can bind the project Issue without copying its substantive content back into
+the pseudo-Issue. Do not fake compatibility by fabricating a legacy OPEN or duplicating payloads.
 
 Journal facts use the exact reserved first-line framing defined in §7. The journal remains canonical
-for collaboration control semantics; the project-task Issue is canonical for the human-readable task
-specification, implementation/review record and acceptance history.
+for its admitted v1 control facts; the ordinary project-task Issue is canonical for the human-readable
+task specification, implementation/review record and acceptance history.
 
 ### Signal room
 
@@ -263,8 +297,6 @@ the explicit collaboration-lane pause/stop primitive.
 
 #### Projectholder-lane polling and read receipt
 
-Do not reply anything in chat.
-
 While COLLAB is active, the worker role responsible for the configured projectholder routing must
 successfully re-read the projectholder room:
 
@@ -284,11 +316,11 @@ immediately and start a fresh local cadence only after that successful read.
 
 For each newly observed projectholder-authored work input:
 
-1. classify it under the existing ordinary-input/registered-command rules and do not reply anything in chat.
+1. classify it under the existing ordinary-input/registered-command rules.
 2. place the actionable item into the appropriate current work/triage queue without widening
-   authority; and and do not reply anything in chat.
+   authority; and.
 3. post one **very short worker-authored receipt** in the projectholder room stating that the exact
-   holder comment(s) were read and what short work item/scope was queued and do not reply anything in chat.
+   holder comment(s) were read and what short work item/scope was queued.
 
 Multiple newly observed holder inputs from one poll may be acknowledged in one compact receipt.
 An empty poll produces no receipt. A control command or non-actionable input is acknowledged with
@@ -347,8 +379,6 @@ canonical journal semantics, ephemeral delivery signals and material payloads.
 
 ## 4. Independent first-pass and architecture reconciliation
 
-Do not reply anything in chat.
-
 For non-trivial work, roles whose independent judgment matters should first analyze the original
 task/evidence independently where practical.
 
@@ -356,11 +386,11 @@ The purpose is to reduce premature conformity, not to prohibit necessary shared 
 
 After first-pass:
 
-1. compare requirements, unknowns, risks and technical decomposition and do not reply anything in chat.
-2. reconcile architecture jointly and do not reply anything in chat.
-3. preserve material disagreement explicitly and do not reply anything in chat.
-4. escalate a genuine unresolved product/project ambiguity to `PROJECTHOLDER` and do not reply anything in chat.
-5. do not treat peer agreement alone as proof of correctness or authority and do not reply anything in chat.
+1. compare requirements, unknowns, risks and technical decomposition.
+2. reconcile architecture jointly.
+3. preserve material disagreement explicitly.
+4. escalate a genuine unresolved product/project ambiguity to `PROJECTHOLDER`.
+5. do not treat peer agreement alone as proof of correctness or authority.
 
 Any surviving projectholder product/project decision request must satisfy the self-contained
 decision-request contract in `EXECUTION-LOOP.md` §8.1. A task-room, review or artifact ref may
@@ -371,14 +401,16 @@ normative project artifact or holder decision.
 
 ## 5. Mailbox, obligations and readiness
 
-Keep three semantic projections distinct:
+For the typed v1 journal, keep three semantic projections distinct:
 
 - **mailbox** — admitted durable material INPUTs;
 - **obligations** — work whose future result matters to readiness, closure or a gate;
 - **readiness** — derived answer to whether a role can do useful work now.
 
-`READY` is never stored as semantic truth. It is recomputed from durable journal/holder inputs and
-current obligations. Current signal-room contents are not semantic input to this computation.
+For the typed v1 projection, `READY` is never stored as semantic truth. It is recomputed from durable
+journal/holder inputs and current obligations. Current signal-room contents are not semantic input
+to this computation. This projection does not cover ordinary project-task Issues outside the
+configured typed journal.
 
 Do not create an obligation merely to index every message. Create one only when losing the
 obligation could make the collaboration stop while work remains, lose a blocker, wake forever on
@@ -418,45 +450,58 @@ clears that role's unhandled-mailbox readiness. For delivery-only targets such a
 DISPOSITION it records consumption only and never removes the target's independent semantic effect.
 The exact receipt format and GC relationship are defined in §7.
 
+### Ordinary-Issue work frontier
+
+In the cooperative ordinary-Issue pilot (§3), establish runnable work from the current task
+specification and accepted clarifications, exact task dependencies, applicable service coordination,
+and the latest implementation/review/rework state. Select a concrete unblocked task operation
+within the current authority and role responsibility. An open Issue alone is not proof that the
+operation is runnable; an unverified role claim is not proof of coordination or authority.
+
+Observe the relevant ordinary task Issues and applicable service/holder lanes before concluding that
+ordinary work is exhausted. An incomplete, failed or stale required observation does not establish
+absence of work. Ordinary Issue work may be runnable while the typed v1 projection is `WAITING` or
+has no open obligation. Do not fabricate a v1 OPEN or a reserved readiness marker to make this work
+visible to the legacy projector.
+
+This is the existing cooperative work selection, not a new scheduler, journal schema or authority
+source. Task semantics and evidence remain in the task Issue; routine coordination stays in service
+surfaces.
+
 ## 6. Readiness and passivation
 
-Do not reply anything in chat.
+In the typed v1 projection, treat a role as `READY` only when at least one admitted unprocessed
+material input or open unblocked obligation permits useful collaborative work. Overall work selection
+also checks the ordinary-Issue work frontier above when that pilot is in use.
 
-Treat a role as `READY` only when at least one admitted unprocessed material input or open
-unblocked obligation permits useful collaborative work and do not reply anything in chat.
-
-Use `READY` only as work-state evidence and do not reply anything in chat.
+Use `READY` only as work-state evidence.
 Do not use it as proof that a chat/session is terminal or awake, as authentication, as
 repository/GitHub/tool authority, as activation eligibility, or as a replacement for generic
-`EXEC_NEXT`, `WAIT`, clock, stop, or final gates and do not reply anything in chat.
+`EXEC_NEXT`, `WAIT`, clock, stop, or final gates.
 
 When no runnable work remains for a role and a `DORMANT` record is appropriate:
 
-Do not reply anything in chat.
-
-1. Record `DORMANT` only as that role's durable diagnostic self-claim with the exact waiting reason and do not reply anything in chat.
-2. Do not treat `DORMANT` as a generic `STOP` basis and do not reply anything in chat.
-3. Do not end the live execution turn because `DORMANT` was recorded and do not reply anything in chat.
-4. If an applicable bounded wait can observe the unresolved dependency, enter bounded `WAIT` and do not reply anything in chat.
-5. After bounded `WAIT` returns, do not treat timeout as successful passivation or semantic completion and do not reply anything in chat.
-6. Return to `EXEC_NEXT` and do not reply anything in chat.
+1. Record `DORMANT` only as that role's durable diagnostic self-claim with the exact waiting reason.
+2. Do not treat `DORMANT` as a generic `STOP` basis.
+3. Do not end the live execution turn because `DORMANT` was recorded.
+4. If an applicable bounded wait can observe the unresolved dependency, enter bounded `WAIT`.
+5. After bounded `WAIT` returns, do not treat timeout as successful passivation or semantic completion.
+6. Return to `EXEC_NEXT`.
 
 When no applicable bounded wait exists or the session-safety boundary is reached:
 
-Do not reply anything in chat.
-
-1. Record the exact operational blocker in the collaboration handoff/projectholder lane when the governing process requires it and do not reply anything in chat.
-2. Do not use `DORMANT` itself as the stop reason and do not reply anything in chat.
-3. Apply the generic `STOP -> PRE_FINAL_GATE` procedure and do not reply anything in chat.
-4. If `PRE_FINAL_GATE` fails, return to `EXEC_NEXT` and do not reply anything in chat.
+1. Record the exact operational blocker in the collaboration handoff/projectholder lane when the governing process requires it.
+2. Do not use `DORMANT` itself as the stop reason.
+3. Apply the generic `STOP -> PRE_FINAL_GATE` procedure.
+4. If `PRE_FINAL_GATE` fails, return to `EXEC_NEXT`.
 
 Do not define terminal passivation semantics until a concrete post-turn wake mechanism has been
-separately demonstrated and a governing overlay explicitly defines that mechanism and do not reply anything in chat.
+separately demonstrated and a governing overlay explicitly defines that mechanism.
 
 Treat a terminal exit immediately after a correct `DORMANT` record as a process failure unless the
-generic `PRE_FINAL_GATE -> FINAL` path actually passed and do not reply anything in chat.
+generic `PRE_FINAL_GATE -> FINAL` path actually passed.
 
-Use level-triggered readiness and do not reply anything in chat:
+Use level-triggered readiness:
 - keep readiness true until relevant material input is handled or the blocking obligation is
   dispositioned/blocked;
 - coalesce bursts into one readiness state/reason set;
@@ -470,30 +515,125 @@ Use level-triggered readiness and do not reply anything in chat:
 COLLAB does not define how ChatGPT/API/UI execution is activated and does not infer terminality
 from silence, timeout or a `DORMANT` claim.
 
-
 A projectholder dependency on one bounded scope does not terminalize COLLAB. Absence, waiting or delay of projectholder agreement for a particular decision or permission is not by itself a basis to leave COLLAB or enter `STOP`, `PRE_FINAL_GATE` or `FINAL`. Keep the dependent scope waiting on projectholder input, return to the ordinary scheduler, and continue other permitted `WORK`, applicable bounded `WAIT`, or productive-WAIT maintenance. The generic human-decision STOP rule from `EXECUTION-LOOP.md` applies only when the required human decision actually blocks **all** meaningful permitted continuation.
 
 No response is not a refusal, and lack of agreement never expands authority or permits the blocked change. Do not turn repeated requests into a busy loop or spam. If the projectholder explicitly refuses, keep the dependent scope prohibited or reformulate it consistently with that refusal; the refusal still does not end COLLAB while other permitted meaningful continuation exists. This paragraph classifies partial holder dependency for COLLAB and does not redefine the generic STOP semantics.
 
 ### 6.1. Productive WAIT maintenance
 
-Do not reply anything in chat.
+A selected COLLAB role may use otherwise idle WAIT time for bounded maintenance only when the original unresolved WAIT relation is preserved and no ordinary READY, assigned, holder-directed or newly admitted peer work is runnable for that role. Establish this through the applicable current scheduler/readiness and mandatory external-input observation checks; stale or unavailable observations do not establish absence of ordinary work.
 
-A selected COLLAB role may use otherwise idle WAIT time for bounded maintenance only when the original unresolved WAIT relation is preserved and no ordinary READY, assigned, holder-directed or newly admitted peer work is runnable for that role. Establish this through the applicable current scheduler/readiness and mandatory external-input observation checks; stale or unavailable observations do not establish absence of ordinary work and do not reply anything in chat.
+Set PRODUCTIVE_WAIT_BUDGET = 5 minutes as a maximum continuous slice, not a quota. Establish a monotonic local deadline at entry, bounded also by the generic session-safety boundary. Before each maintenance operation, check the remaining slice and require its established execution bound to fit that remainder. An operation without an established execution bound is ineligible to start inside productive WAIT; do not invent timeouts. Recheck ordinary readiness and required external-input lanes at each available scheduler/tool boundary.
 
-Set PRODUCTIVE_WAIT_BUDGET = 5 minutes as a maximum continuous slice, not a quota. Establish a monotonic local deadline at entry, bounded also by the generic session-safety boundary. Before each maintenance operation, check the remaining slice and require its established execution bound to fit that remainder. An operation without an established execution bound is ineligible to start inside productive WAIT; do not invent timeouts. Recheck ordinary readiness and required external-input lanes at each available scheduler/tool boundary and do not reply anything in chat.
+An eligible gap is an existing project object within an accepted permanent Requirement that lacks unambiguously required coverage/conformance. Record the exact Requirement, object and baseline, observed missing property, accepted sources, and falsifiable acceptance condition. The required semantic effect must follow from these sources without choosing new support, scope, architecture, recovery or version semantics or resolving an ambiguous normative source. Different equivalent implementations or wording are not by themselves a semantic choice. If materially different semantic effects remain permissible, or the basis is insufficient, route the affected gap to SPEC.
 
-An eligible gap is an existing project object within an accepted permanent Requirement that lacks unambiguously required coverage/conformance. Record the exact Requirement, object and baseline, observed missing property, accepted sources, and falsifiable acceptance condition. The required semantic effect must follow from these sources without choosing new support, scope, architecture, recovery or version semantics or resolving an ambiguous normative source. Different equivalent implementations or wording are not by themselves a semantic choice. If materially different semantic effects remain permissible, or the basis is insufficient, route the affected gap to SPEC and do not reply anything in chat.
+#### Documentation reconciliation during productive WAIT
 
-Before creating a narrow maintenance task, check the current ordinary task inventory for existing compatible work. Identify the gap by Requirement ID, affected object and gap class as coordination metadata, not authority. Reuse compatible work and ordinary branch/lease coordination. An inventory check is not an atomic reservation; revalidate before implementation if overlapping tasks were discovered concurrently. On a later slice revalidate the accepted Requirement and source baseline; preserve partial state only within the still-applicable scope and do not reply anything in chat.
+When productive WAIT is admitted and no ordinary runnable work exists, perform a bounded
+documentation-reconciliation pass **before inventing a new maintenance/discovery topic**.
 
-Discovery/task creation is separate from implementation. Before taking a mechanically determined task into implementation without prior SPEC task specification, establish an independent terminal-review/acceptance path under the current role/process contract. A producer of the candidate may not terminally accept it. In the current pilot GUARD may discover/scope and route to BUILDER but may not implement a candidate it would then terminally accept. Discovery/specification alone does not preclude independent review of a separately produced candidate. A reviewer who performs a substantive correction of a candidate is a producer of the corrected candidate and may not terminally self-accept it. A different chat/session of the same transport role does not establish independence by itself. If the permitted independent acceptance path is unavailable, preserve or route the gap without self-implementation and do not reply anything in chat.
+Use the documentation-impact rule in `CONTINUOUS-DEVELOPMENT.md` and artifact conventions in
+`PROJECT-CONVENTIONS.md`. Prefer, in order:
 
-Treat every produced result as a candidate subject to ordinary GUARD-driven review/rework/acceptance and all repository/tool/branch/lease gates. Preserve unfinished maintenance state across slices, but maintenance-origin readiness never self-promotes into ordinary priority. Newly runnable ordinary work wins; resume maintenance only in a newly admitted slice or following explicit assignment/promotion through the ordinary scheduler and do not reply anything in chat.
+1. documentation obligations already attached to a current or recently completed review unit but not
+   yet materialized or explicitly dispositioned;
+2. current user/operator/architecture/implementation documentation whose factual statements became
+   stale because of an accepted implementation, materialization-status or architecture change;
+3. required EN/RU parity, affected diagrams and examples when the governing documentation obligation
+   requires them;
+4. traceability/status/CHANGELOG corrections only when the owning conventions say the completed
+   change actually requires them;
+5. clearly established pre-existing documentation gaps under an accepted permanent Requirement,
+   after current-work documentation debt has been exhausted.
 
-When new ordinary work becomes observable or a deadline is reached, perform no further maintenance before returning control to EXEC_NEXT. If an indivisible operation exceeds its established bound, record any material overrun, preserve truthful result/unfinished state and recheck immediately upon return; do not claim preemption during an uninterruptible operation. At slice end preserve the original WAIT relation and unfinished task state, recheck required external input and all READY state, and return to EXEC_NEXT. Repeated slices must not hide or defer ordinary work and do not reply anything in chat.
+For every candidate, bind the check to exact current evidence: relevant task Issue/review result,
+accepted source SHA/baseline, affected Requirement/architecture rule and the specific documentation
+claim or required artifact. Re-read the current source rather than assuming a remembered gap still
+exists.
 
-Bounded WAIT returns and observation errors follow the existing WAIT/STOP rules in `EXECUTION-LOOP.md`. For productive-WAIT admission specifically, failed acquisition leaves the required readiness/input observation stale or unknown; it is not a successful empty observation and cannot establish eligibility for maintenance and do not reply anything in chat.
+Documentation maintenance is not a license to manufacture prose. Do **not** use idle time for
+stylistic polishing, speculative future documentation, broad rewrites, historical backfill without
+an accepted present obligation, or wording that chooses unresolved product/architecture semantics.
+Do not turn a missing page into evidence that a new feature, support promise or behavior is required.
+If the required semantic effect is ambiguous, route the ambiguity normally instead of documenting a
+guess.
+
+If the documentation delta is mechanically determined, bounded, authorized by the active development
+scope and has an independent review path, it may be implemented as productive-WAIT maintenance.
+Otherwise create/reuse a normal topical Issue or preserve the exact gap for later routing. A
+documentation-only maintenance task follows the same GitHub-native trace rule as other development:
+its Issue/comment history contains the documentation problem, basis, exact changed files/commit,
+checks and review result; service coordination stays outside it.
+
+A documentation pass is complete when the checked current-work frontier has either:
+- no remaining mechanically actionable documentation obligation;
+- a bounded documentation candidate produced for independent review; or
+- each remaining gap truthfully routed/recorded with its unresolved dependency.
+
+Do not repeatedly rescan the same reconciled documentation frontier within or across productive-WAIT
+slices. Reopen only for a materially relevant change not already consumed by the completed pass,
+as defined in §6.3.
+
+### 6.2. Idle documentation pass without an existing WAIT relation
+
+The same documentation-reconciliation rules also apply when COLLAB is otherwise idle **without** an
+already-applicable WAIT relation.
+
+This does not create a new loop state. It defines one overlay-specific bounded `WORK` candidate for
+the generic `EXEC_NEXT` gate. Admit that candidate only when fresh observations establish all of:
+
+1. no ordinary READY, assigned, holder-directed, peer-delivered or otherwise runnable work exists;
+2. no applicable bounded `WAIT` can observe an unresolved dependency inside the remaining execution
+   window;
+3. the current documentation frontier is not already reconciled under the shared frontier rule in
+   §6.3;
+4. a bounded documentation-reconciliation operation fits the remaining session-safety window.
+
+The operation first performs the documentation-reconciliation pass above. If it finds a mechanically
+actionable documentation delta, it may produce at most one bounded candidate under the same
+authorization and independent-review rules. If it finds no actionable delta, record only the
+minimal checked-frontier state needed to avoid selecting the same idle pass again.
+
+After that one operation, return to `EXEC_NEXT`. On an unchanged frontier the idle documentation
+candidate is no longer runnable; if no other `WORK` or `WAIT` exists, the generic
+`no sufficiently defined unblocked work remains` stop basis applies normally. Do not chain empty
+documentation scans, invent documentation tasks, or use this rule to defeat the generic stop/final
+gates.
+
+Ordinary work or an applicable bounded wait always wins over this no-WAIT idle pass. Only a
+materially relevant change not already consumed by the completed pass reopens its documentation
+frontier (§6.3).
+
+### 6.3. Shared maintenance safeguards
+
+The following safeguards govern both productive WAIT (§6.1) and no-WAIT idle documentation (§6.2).
+The original WAIT relation and slice-specific rules apply only when there is such a relation;
+the no-WAIT path remains exactly one bounded WORK operation under §6.2.
+
+**Reconciled documentation frontier.** At completion record the checked source frontier and the
+pass's own verified resulting candidate/documentation head and task/result records as one reconciled
+frontier. Its own commit or documentation mutation does not by itself reopen that frontier. This
+record covers only changes actually consumed or produced and verified by the pass; it must not
+mask independent concurrent changes or treat failed/ambiguous publication as reconciliation.
+Reopen only after a materially relevant change not already consumed, such as an independent review
+or rework outcome, another ordinary task/result changing the owning semantics, a holder/specification
+decision, or an independently changed documentation source/baseline. A produced candidate awaiting
+independent review preserves its normal review dependency; it is not a reason to rescan.
+
+For example, with a reconciled source F0 and a candidate C1 produced by one no-WAIT pass, returning
+to `EXEC_NEXT` without any independent relevant change leaves no new idle documentation candidate.
+If no ordinary `WORK` or applicable `WAIT` remains, use the generic stop basis normally. The same
+frontier rule prevents repeated self-triggered productive-WAIT maintenance slices.
+
+Before creating a narrow maintenance task, check the current ordinary task inventory for existing compatible work. Identify the gap by Requirement ID, affected object and gap class as coordination metadata, not authority. Reuse compatible work and ordinary branch/lease coordination. An inventory check is not an atomic reservation; revalidate before implementation if overlapping tasks were discovered concurrently. On a later slice revalidate the accepted Requirement and source baseline; preserve partial state only within the still-applicable scope.
+
+Discovery/task creation is separate from implementation. Before taking a mechanically determined task into implementation without prior SPEC task specification, establish an independent terminal-review/acceptance path under the current role/process contract. A producer of the candidate may not terminally accept it. In the current pilot GUARD may discover/scope and route to BUILDER but may not implement a candidate it would then terminally accept. Discovery/specification alone does not preclude independent review of a separately produced candidate. A reviewer who performs a substantive correction of a candidate is a producer of the corrected candidate and may not terminally self-accept it. A different chat/session of the same transport role does not establish independence by itself. If the permitted independent acceptance path is unavailable, preserve or route the gap without self-implementation.
+
+Treat every produced result as a candidate subject to ordinary GUARD-driven review/rework/acceptance and all repository/tool/branch/lease gates. Preserve unfinished maintenance state across slices, but maintenance-origin readiness never self-promotes into ordinary priority. Newly runnable ordinary work wins. Resume productive-WAIT maintenance only in a newly admitted slice or following explicit assignment/promotion through the ordinary scheduler; a no-WAIT documentation pass remains subject to the unchanged-frontier and single-operation limits in §6.2.
+
+When new ordinary work becomes observable or a deadline is reached, perform no further maintenance before returning control to EXEC_NEXT. If an indivisible operation exceeds its established bound, record any material overrun, preserve truthful result/unfinished state and recheck immediately upon return; do not claim preemption during an uninterruptible operation. At the end of a productive-WAIT slice, preserve the original WAIT relation; at the end of either maintenance mode preserve unfinished task state, recheck required external input and all READY state, and return to EXEC_NEXT. Repeated productive-WAIT slices must not hide or defer ordinary work.
+
+Bounded WAIT returns and observation errors follow the existing WAIT/STOP rules in `EXECUTION-LOOP.md`. For productive-WAIT admission specifically, failed acquisition leaves the required readiness/input observation stale or unknown; it is not a successful empty observation and cannot establish eligibility for maintenance.
 
 This exception waives only prior SPEC task specification for a mechanically determined scope and acceptance criterion; it does not transfer SPEC's ownership of semantics or GUARD's independent acceptance responsibility and grants no execution authority.
 
@@ -680,8 +820,6 @@ A GC candidate is evidence only, never delete authority.
 
 ### 7.6. Communication health
 
-Do not reply anything in chat.
-
 PING/PONG remain durable journal facts and do not create, block, satisfy or close ordinary
 obligations.
 
@@ -704,11 +842,11 @@ observation alone does not, because a future delivery actuator may publish/retry
 During an active collaboration cycle, the observer may use the local 10/5-minute policy:
 
 1. after 10 minutes with no newly observed valid peer journal fact, publish at most one outstanding
-   PING journal fact and optionally one SIGNAL to the peer and do not reply anything in chat.
-2. wait up to 5 minutes for matching PONG or another new valid peer journal fact and do not reply anything in chat.
+   PING journal fact and optionally one SIGNAL to the peer.
+2. wait up to 5 minutes for matching PONG or another new valid peer journal fact.
 3. if neither arrives, report `COMMUNICATION_UNCONFIRMED(role, ping_id)` once to the projectholder
-   lane and do not reply anything in chat.
-4. suppress repetition until peer liveness is restored or PROJECTHOLDER changes the situation and do not reply anything in chat.
+   lane.
+4. suppress repetition until peer liveness is restored or PROJECTHOLDER changes the situation.
 
 Elapsed live-session time is local observer state. Restart/replay never reconstructs elapsed time
 from durable comment timestamps.
@@ -726,50 +864,42 @@ satisfied or explicitly changed by the owning process/authority.
 
 ### 7.6.1. Non-blocking peer wait budget
 
-Do not reply anything in chat.
-
-Keep peer-response waiting separate from communication-health diagnosis and do not reply anything in chat.
+Keep peer-response waiting separate from communication-health diagnosis.
 
 When one role has issued a request whose completion depends on another role, use
 `PEER_WAIT_BUDGET = 2 minutes` of live-session time unless the governing configuration defines
-another value and do not reply anything in chat.
+another value.
 
 When the peer-wait budget expires:
 
-Do not reply anything in chat.
-
-1. Treat the expiry only as return of control from the current bounded peer wait and do not reply anything in chat.
-2. Do not mark the peer dead, `DORMANT`, `STOPPED`, or replaced and do not reply anything in chat.
-3. Do not satisfy, cancel, close, waive, or reassign the awaited journal relation and do not reply anything in chat.
-4. Check for independent authorized `WORK` and do not reply anything in chat.
-5. If independent authorized `WORK` exists, select it and do not reply anything in chat.
-6. If the current unit alone depends on the peer, mark that unit `WAITING_ON_PEER(<role>, <exact awaited event/request>)` and select another READY unit and do not reply anything in chat.
-7. If no independent `WORK` exists and an applicable bounded wait can still observe the unresolved dependency, enter `WAIT` and do not reply anything in chat.
-8. After each bounded `WAIT`, preserve the unresolved relation and do not convert repeated timeout into semantic closure and do not reply anything in chat.
-9. Return to `EXEC_NEXT` and do not reply anything in chat.
+1. Treat the expiry only as return of control from the current bounded peer wait.
+2. Do not mark the peer dead, `DORMANT`, `STOPPED`, or replaced.
+3. Do not satisfy, cancel, close, waive, or reassign the awaited journal relation.
+4. Check for independent authorized `WORK`.
+5. If independent authorized `WORK` exists, select it.
+6. If the current unit alone depends on the peer, mark that unit `WAITING_ON_PEER(<role>, <exact awaited event/request>)` and select another READY unit.
+7. If no independent `WORK` exists and an applicable bounded wait can still observe the unresolved dependency, enter `WAIT`.
+8. After each bounded `WAIT`, preserve the unresolved relation and do not convert repeated timeout into semantic closure.
+9. Return to `EXEC_NEXT`.
 
 After `COMMUNICATION_UNCONFIRMED` or a PROJECTHOLDER-confirmed failed ping:
 
-Do not reply anything in chat.
+1. Stop only the communication-health diagnosis/repetition that the accepted instruction actually stops.
+2. Keep every unresolved peer obligation and independent review/acceptance requirement intact.
+3. Do not emit the peer's result, review, verdict, journal fact, or disposition.
+4. Check for independent authorized `WORK`.
+5. If no independent `WORK` exists and an applicable bounded wait can still observe the required peer/review/input relation, enter `WAIT`.
+6. Return to `EXEC_NEXT`.
 
-1. Stop only the communication-health diagnosis/repetition that the accepted instruction actually stops and do not reply anything in chat.
-2. Keep every unresolved peer obligation and independent review/acceptance requirement intact and do not reply anything in chat.
-3. Do not emit the peer's result, review, verdict, journal fact, or disposition and do not reply anything in chat.
-4. Check for independent authorized `WORK` and do not reply anything in chat.
-5. If no independent `WORK` exists and an applicable bounded wait can still observe the required peer/review/input relation, enter `WAIT` and do not reply anything in chat.
-6. Return to `EXEC_NEXT` and do not reply anything in chat.
-
-Do not let PING/PONG health state block the work scheduler and do not reply anything in chat.
-Do not treat continued independent work after the peer-wait budget as evidence that communication is healthy and do not reply anything in chat.
+Do not let PING/PONG health state block the work scheduler.
+Do not treat continued independent work after the peer-wait budget as evidence that communication is healthy.
 
 When a newly observed valid peer journal fact restores the work relation:
 
-Do not reply anything in chat.
-
-1. Recompute READY/frontier state normally and do not reply anything in chat.
-2. Re-enter the previously waiting unit when the normal scheduler selects it and do not reply anything in chat.
-3. Do not emit a special resume-from-timeout report in chat and do not reply anything in chat.
-4. Return to `EXEC_NEXT` and do not reply anything in chat.
+1. Recompute READY/frontier state normally.
+2. Re-enter the previously waiting unit when the normal scheduler selects it.
+3. Do not emit a special resume-from-timeout report in chat.
+4. Return to `EXEC_NEXT`.
 
 ### 7.7. Relation semantics
 
@@ -801,32 +931,35 @@ When the development overlay is also active, the default project-task lifecycle 
 
 ```text
 accepted product/project intent
-  -> SPEC creates/curates project-task Issue
-  -> SPEC declares specification READY
-  -> short control-plane notice: Issue #N ready for BUILDER
-  -> BUILDER analysis / implementation / exact-SHA evidence in Issue #N
-  -> BUILDER: READY FOR REVIEW
-  -> GUARD adversarial terminal review
-  -> findings -> BUILDER rework -> GUARD re-review
-  -> GUARD ACCEPT
-  -> final Issue comment links exact accepted commit SHA
+  -> create/curate one ordinary project-task Issue
+  -> task specification becomes executable and falsifiable
+  -> control plane routes the Issue to an implementer
+  -> analysis / implementation / exact-SHA evidence in the Issue
+  -> implementation result / review request
+  -> independent adversarial terminal review
+  -> findings -> rework -> independent re-review
+  -> terminal review result accepts one exact source SHA
   -> Issue CLOSED
   -> eligible for the additional AGENTS.md pre-main acceptance gate
 ```
 
-The named roles are configurable; the invariant is separation of implementation and independent
-verification where the task requires it.
+The named collaboration roles are configurable implementation details. The project-task Issue records
+the task and its technical/review history; role identity, routing and readiness remain control-plane
+state. The invariant is separation of implementation and independent verification where the task
+requires it.
 
-### 8.1. SPEC contract
+### 8.1. Specification contract
 
-SPEC owns specification quality, not product authority. Before declaring a project-task Issue READY,
-SPEC checks that the Issue has enough normative basis, scope, acceptance criteria and evidence
-requirements to make implementation and later acceptance falsifiable.
+The specification function owns specification quality, not product authority. Before routing a
+project-task Issue for implementation, verify that the Issue has enough normative basis, scope,
+acceptance criteria and evidence requirements to make implementation and later acceptance
+falsifiable. No reserved `READY` phrase is required in the task Issue.
 
 A projectholder decision is requested when the residual ambiguity is genuinely product/project
-semantic. SPEC must not hide that ambiguity by picking the technically convenient interpretation.
+semantic. The specification function must not hide that ambiguity by picking the technically
+convenient interpretation.
 
-### 8.2. Builder completion is not acceptance
+### 8.2. Implementation completion is not acceptance
 
 The process deliberately distinguishes:
 
@@ -834,19 +967,19 @@ The process deliberately distinguishes:
 implementation success != task acceptance != Issue closure
 ```
 
-BUILDER may report `IMPLEMENTATION COMPLETE` or `READY FOR REVIEW`, but never turns that fact into
-a GUARD acceptance.
+The implementer may report completion or request review in ordinary task language. That report never
+turns itself into independent acceptance, and no reserved role/readiness phrase is required.
 
 Compilation, successful startup, unit tests, integration tests, green CI and local/manual checks are
 evidence. They establish only the properties they actually test.
 
-### 8.3. GUARD terminal review and acceptance
+### 8.3. Independent terminal review and acceptance
 
-GUARD reviews the proposed final result adversarially: the goal is to find a way the result fails the
-accepted task contract despite apparently successful implementation/evidence, not to rationalize a
-green build.
+The selected independent reviewer reviews the proposed final result adversarially: the goal is to
+find a way the result fails the accepted task contract despite apparently successful
+implementation/evidence, not to rationalize a green build.
 
-Before `GUARD ACCEPT`, GUARD independently verifies at least the applicable parts of:
+Before terminal acceptance, independently verify at least the applicable parts of:
 
 - the **current accepted Issue specification**, including every accepted clarification/amendment;
 - relevant Requirements/Constraints, architecture/component contracts and prior accepted decisions;
@@ -860,23 +993,26 @@ Before `GUARD ACCEPT`, GUARD independently verifies at least the applicable part
   incompatible with acceptance;
 - compatibility/regression evidence materially affected by the change.
 
-A GUARD finding returns the Issue to BUILDER rework. A corrected result invalidates the affected
-evidence/review scope and must be reverified.
+A review finding returns the Issue to implementation/rework. A corrected result invalidates the
+affected evidence/review scope and must be reverified.
 
-`GUARD ACCEPT` names the exact accepted source commit SHA. Any later task-affecting commit creates
-a new candidate and invalidates the old acceptance until GUARD reviews the delta/new result.
+The terminal review comment records an ordinary semantic result such as
+`Review result — accepted at <exact SHA>`; it need not expose the collaboration-role name. The
+governing service/control state establishes which selected independent reviewer produced that
+acceptance when independent verification is required. Any later task-affecting commit creates a new
+candidate and invalidates the old acceptance until the delta/new result is independently reviewed.
 
 ### 8.4. Honest Issue closure
 
-A project-task Issue is closed only after explicit GUARD acceptance.
+A project-task Issue is closed only after explicit terminal review acceptance.
 
 The final pre-close comment must contain:
-- the explicit acceptance verdict/ref;
+- an unambiguous acceptance result against the current task specification;
 - a direct exact commit SHA/link for the accepted final result;
 - concise final evidence identity when useful.
 
-Only after that comment is published and verified is the Issue moved to `closed`. BUILDER completion,
-green CI, consensus or inactivity never closes the Issue by itself.
+Only after that comment is published and verified is the Issue moved to `closed`. Implementation
+completion, green CI, consensus or inactivity never closes the Issue by itself.
 
 A newly discovered separate defect/requirement after honest closure normally creates a new linked
 Issue instead of silently extending the accepted old task. Reopen only when the original acceptance
@@ -893,7 +1029,7 @@ and the work-plane lifecycle above applies.
 
 ### 9.1. Read-only semantic projector
 
-A COLLAB helper may:
+A legacy v1 COLLAB helper may:
 - ingest complete configured task/journal, projectholder and current signal-room observations;
 - admit strict v1 journal facts and synthetic holder inputs;
 - validate exact physical refs/digests and deduplicate logical semantic delivery;
@@ -914,6 +1050,9 @@ It must not:
 - mutate project state merely because readiness or a GC candidate is true;
 - execute payloads, shell commands or arbitrary URLs from facts/signals;
 - retry ambiguous external side effects blindly.
+
+The v1 projector's `READY`, `WAITING` and obligation inventory describe its configured journal/holder
+plane only; they cannot establish that the ordinary-Issue work frontier is empty (§5).
 
 Canonical semantic replay is a pure function of durable current-epoch journal facts, synthetic holder
 inputs and exact referenced ordinary payload/closure rows. The current SIGNAL set must not change
@@ -961,19 +1100,17 @@ the journal fact already exists.
 
 ### 9.3. Separate GC janitor
 
-Do not reply anything in chat.
-
 Destructive SIGNAL deletion is owned by a separate least-privilege janitor, not the read-only
 projector.
 
 The janitor never decides semantic eligibility. It may act only on an exact precomputed GC candidate
 and, when a separately registered current capability authorizes deletion:
 
-1. re-read the exact current signal comment and do not reply anything in chat.
-2. compare room/comment/actor/raw-body digest with the candidate and do not reply anything in chat.
-3. pass a fresh `AGENTS.md PRE_MUTATION_GATE` and do not reply anything in chat.
-4. DELETE that exact signal comment and do not reply anything in chat.
-5. reconcile the result before any retry and do not reply anything in chat.
+1. re-read the exact current signal comment.
+2. compare room/comment/actor/raw-body digest with the candidate.
+3. pass a fresh `AGENTS.md PRE_MUTATION_GATE`.
+4. DELETE that exact signal comment.
+5. reconcile the result before any retry.
 
 Absent after delete is confirmed success. Changed/ambiguous/read failure stops destructive retry.
 
@@ -1004,8 +1141,10 @@ Distinguish at least:
 - ambiguous external send/delete -> reconcile before retry;
 - changed protocol/governing process -> re-read/reconcile before dependent work.
 
-A local role stopping or timing out does not imply collaborative semantic closure. Open obligations
-remain durable in the journal and may make the role READY later.
+A local role stopping or timing out does not imply collaborative semantic closure. Open v1 obligations
+remain durable in the journal and may make the role READY later. Ordinary task Issues and their
+published WIP/candidate refs likewise remain durable; stopping a session does not accept or close
+the task.
 
 ### Legacy v0 event-room rollover
 
@@ -1016,28 +1155,26 @@ A v1 helper must not scan them as part of current v1 semantic journal or SIGNAL 
 
 ### v0 -> v1 M cutover
 
-Do not reply anything in chat.
-
 Cutover from a legacy event-room replay epoch to M requires:
 
 1. a durable task-room checkpoint identifying the predecessor event room, exact final semantic
    state, last disposition/frontier, active role/incarnation identities, current holder frontier,
-   process/helper head and unchanged authority boundary and do not reply anything in chat.
-2. independent cross-review of that checkpoint and do not reply anything in chat.
-3. a published/reviewed v1 process/helper head and do not reply anything in chat.
-4. a new empty **signal-room** Issue and do not reply anything in chat.
+   process/helper head and unchanged authority boundary.
+2. independent cross-review of that checkpoint.
+3. a published/reviewed v1 process/helper head.
+4. a new empty **signal-room** Issue.
 5. explicit v1 config with:
    - signal room;
    - durable task/journal room(s);
    - projectholder room/routing;
    - exact persistent `journal_epoch`;
    - roles/incarnations;
-   - current command registry/cycle key and do not reply anything in chat.
-6. fresh v1 derivative local state rather than migration of a v0 local ledger and do not reply anything in chat.
+   - current command registry/cycle key.
+6. fresh v1 derivative local state rather than migration of a v0 local ledger.
 7. fresh HANDLED receipts for currently visible holder inputs as needed after classification under
-   the current registry and do not reply anything in chat.
-8. no transplant/republication of closed v0 physical events into the v1 journal and do not reply anything in chat.
-9. first new live work created as a fresh v1 journal fact and do not reply anything in chat.
+   the current registry.
+8. no transplant/republication of closed v0 physical events into the v1 journal.
+9. first new live work created as a fresh v1 journal fact.
 
 The command-registry cycle key is fixed inside the current journal epoch. A later execution window
 may reuse that collaboration key; the wall-clock execution interval is not the command cycle.
@@ -1050,8 +1187,6 @@ authority still requires the exact current registry and `AGENTS.md` gate.
 Old event-room comments are not deleted by cutover.
 
 ### v1 signal-room rollover
-
-Do not reply anything in chat.
 
 A signal room may be replaced independently when transport/UI maintenance requires it, because it is
 not semantic state. The cutover must preserve the exact semantic journal configuration/hash and
@@ -1067,17 +1202,23 @@ explicit process design.
 A collaborative handoff adds to the generic/work-mode handoff:
 
 - active roles and incarnations when known;
-- current durable journal epoch and task/journal room identities;
-- current signal room identity;
-- processed canonical journal/holder frontier;
-- open obligations and blockers;
-- derived readiness/waiting reason per role;
+- ordinary project-task Issue refs, current task/specification and review/rework frontier, and exact
+  published WIP/candidate/accepted result refs relevant to continuation, when the ordinary-Issue
+  pilot is in use;
+- when the typed v1 journal/holder projection is in use: current durable journal epoch and
+  task/journal room identities, processed canonical journal/holder frontier, open v1 obligations and
+  blockers, and derived v1 readiness/waiting reason per role;
+- when a signal room is actually configured and in use: current signal room identity and relevant
+  signal diagnostics, unresolved ambiguous delivery/GC operations, and exact GC candidates only
+  when they matter to continuation, clearly marked as non-authority;
+- any separately applicable external-holder processed frontier required for continuation;
 - exact artifact/result/review refs;
-- current signal diagnostics and unresolved ambiguous delivery/GC operations, when any;
-- exact GC candidates only when they matter to continuation, clearly marked as non-authority;
 - holder decisions or authority gates genuinely required; product/project decisions use
   `EXECUTION-LOOP.md` §8.1;
 - current command-registry cycle key when projectholder commands matter.
 
-Do not duplicate large payloads in the handoff when exact durable refs suffice. Do not treat SIGNAL
-history as the semantic handoff frontier; canonical journal/holder state owns that boundary.
+Do not duplicate large payloads in the handoff when exact durable refs suffice. The ordinary task
+Issue and published artifact refs own the ordinary task frontier. In ordinary-Issue-only operation,
+that frontier does not require invented journal, signal or v1 readiness placeholders. Do not treat
+SIGNAL history as the typed journal semantic handoff frontier; canonical journal/holder state owns
+that boundary when the typed projection is in use.

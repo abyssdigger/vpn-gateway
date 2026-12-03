@@ -1,18 +1,21 @@
-"""Canonical Release-1 human-facing VPN-GATE configuration grammar.
+"""Canonical VPN-GATE configuration grammar and normalization.
 
-This module owns only external syntax validation and normalization. Lower runtime
-materializers consume the typed result; they must not parse these strings again.
+The Release-1 parser remains frozen to its historical surface. The current parser
+layers explicit managed-VPN intent on top without changing Release-1 semantics.
+Lower runtime materializers consume typed results; they do not parse user strings.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
+import base64
 import ipaddress
+from pathlib import PurePosixPath
 from types import MappingProxyType
 import re
 import tomllib
-from typing import Any, Mapping
+from typing import Any, Literal, Mapping
 
 from .config import ConfigError, _parse_structural_root
 from .ip_port import IP_PORT_MAX, IP_PORT_MIN, is_ip_port
@@ -164,17 +167,304 @@ class Release1Config:
     log_level: OperationalLogLevel = OperationalLogLevel.INFO
 
 
-def parse_release1_config(text: str) -> Release1Config:
-    """Parse the canonical Release-1 TOML surface.
+class ManagedReclaimPolicy(str, Enum):
+    CAREFUL = "careful"
+    STRICT = "strict"
 
-    Unknown fields in enabled objects are rejected. Disabled placeholders retain
-    the structural model's shallow-validation semantics.
-    """
+
+class ManagedVpnKind(str, Enum):
+    WIREGUARD = "wireguard"
+
+
+@dataclass(frozen=True, slots=True)
+class ManagedWireGuardPeerConfig:
+    peer_id: str
+    public_key: str
+    endpoint_address: ipaddress.IPv4Address
+    endpoint_port: int
+    probe_target: ipaddress.IPv4Address
+    preshared_key_file: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ManagedWireGuardConfig:
+    kind: ManagedVpnKind
+    interface: str
+    address: ipaddress.IPv4Interface
+    private_key_file: str
+    listen_port: int | None
+    peers: tuple[ManagedWireGuardPeerConfig, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class WireGuardPeerMembershipConfig:
+    peer_id: str
+    reserve: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ManagedWireGuardGroupConfig:
+    profile_id: str
+    device_id: str
+    prefixes: tuple[ipaddress.IPv4Network, ...]
+    peer_memberships: tuple[WireGuardPeerMembershipConfig, ...]
+    availability_check: AvailabilityCheckConfig | None = None
+
+
+WarmPaths = int | Literal["all"]
+
+
+def _ordinary_path_capacity(base: Release1Config, profile_id: str) -> int:
+    profile = base.structural.profiles[profile_id]
+    reserves = base.profiles[profile_id].reserve_device_ids
+    return sum(
+        base.structural.devices[device_id].path_capacity
+        for device_id in profile.device_order
+        if base.structural.devices[device_id].enabled and device_id not in reserves
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class CurrentConfig:
+    base: Release1Config
+    managed_vpns: Mapping[str, ManagedWireGuardConfig]
+    wireguard_groups: Mapping[
+        tuple[str, str],
+        ManagedWireGuardGroupConfig,
+    ] = MappingProxyType({})
+    warm_paths: Mapping[str, WarmPaths] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
+
+    managed_reclaim: ManagedReclaimPolicy = ManagedReclaimPolicy.CAREFUL
+
+    def warm_target(self, profile_id: str) -> int:
+        value = self.warm_paths.get(profile_id, "all")
+        return (
+            _ordinary_path_capacity(self.base, profile_id)
+            if value == "all"
+            else value
+        )
+
+    @property
+    def structural(self) -> StructuralConfig:
+        return self.base.structural
+
+    @property
+    def devices(self) -> Mapping[str, DeviceRelease1Config]:
+        return self.base.devices
+
+    @property
+    def profiles(self) -> Mapping[str, ProfileRelease1Config]:
+        return self.base.profiles
+
+
+def parse_current_config(text: str) -> CurrentConfig:
+    """Parse the current surface while preserving Release-1 compatibility."""
+    try:
+        raw = tomllib.loads(text)
+    except (tomllib.TOMLDecodeError, TypeError) as exc:
+        raise CurrentConfigError(f"invalid TOML: {exc}") from None
+    return _parse_current_raw(raw)
+
+
+class CurrentConfigError(Release1ConfigError):
+    pass
+
+
+def _parse_current_raw(raw: Any) -> CurrentConfig:
+    if not isinstance(raw, dict):
+        raise CurrentConfigError("top level must be a TOML table")
+
+    raw_devices = raw.get("device", {})
+    if not isinstance(raw_devices, dict):
+        raise CurrentConfigError("device must be a TOML table")
+    raw_profiles = raw.get("profile", {})
+    if not isinstance(raw_profiles, dict):
+        raise CurrentConfigError("profile must be a TOML table")
+
+    transformed = dict(raw)
+    raw_reclaim = transformed.pop("managed_reclaim", "careful")
+    if not isinstance(raw_reclaim, str) or raw_reclaim not in ("careful", "strict"):
+        raise CurrentConfigError('managed_reclaim must be "careful" or "strict"')
+    managed_reclaim = ManagedReclaimPolicy(raw_reclaim)
+    transformed_devices: dict[str, Any] = {}
+    managed_bases: dict[str, ManagedWireGuardConfig] = {}
+
+    for device_id, raw_body in raw_devices.items():
+        if not isinstance(raw_body, dict):
+            transformed_devices[device_id] = raw_body
+            continue
+
+        body = dict(raw_body)
+        if "managed_reclaim" in body:
+            raise CurrentConfigError(
+                f"device.{device_id}.managed_reclaim is a domain-level field"
+            )
+        if body.get("enabled") is True and "managed_vpn" in body:
+            where = f"device.{device_id}"
+            if "expected_interfaces" in body:
+                raise CurrentConfigError(
+                    f"{where} must not combine managed_vpn and expected_interfaces"
+                )
+            if "allow_vpn_client" in body:
+                raise CurrentConfigError(
+                    f"{where} must not combine managed_vpn and allow_vpn_client"
+                )
+            managed = _parse_managed_wireguard(
+                body["managed_vpn"],
+                f"{where}.managed_vpn",
+            )
+            managed_bases[device_id] = managed
+            body.pop("managed_vpn")
+            body["expected_interfaces"] = [managed.interface]
+            body["allow_vpn_client"] = [
+                _render_managed_peer_transport(managed, peer)
+                for peer in managed.peers
+            ]
+        elif "managed_vpn" in body:
+            # Disabled placeholders remain intentionally shallow.
+            body.pop("managed_vpn")
+
+        transformed_devices[device_id] = body
+
+    # device_membership is a current-surface extension. Strip it before the
+    # Release-1 parser so the older structural contract remains strict.
+    transformed_profiles: dict[str, Any] = {}
+    membership_details: dict[str, Mapping[str, Any]] = {}
+    warm_paths: dict[str, WarmPaths] = {}
+    for profile_id, raw_body in raw_profiles.items():
+        if not isinstance(raw_body, dict):
+            transformed_profiles[profile_id] = raw_body
+            continue
+        body = dict(raw_body)
+        if "managed_reclaim" in body:
+            raise CurrentConfigError(
+                f"profile.{profile_id}.managed_reclaim is a domain-level field"
+            )
+        details = body.pop("device_membership", None)
+        warm = body.pop("warm_paths", "all")
+        if body.get("enabled") is True:
+            if not (warm == "all" or (type(warm) is int and warm >= 0)):
+                raise CurrentConfigError(
+                    f"profile.{profile_id}.warm_paths must be a nonnegative "
+                    'integer or "all"'
+                )
+            warm_paths[profile_id] = warm
+        if body.get("enabled") is True and details is not None:
+            if not isinstance(details, dict):
+                raise CurrentConfigError(
+                    f"profile.{profile_id}.device_membership must be a TOML table"
+                )
+            membership_details[profile_id] = details
+        # Disabled placeholders deliberately ignore nested future detail.
+        transformed_profiles[profile_id] = body
+
+    transformed["device"] = transformed_devices
+    transformed["profile"] = transformed_profiles
+    try:
+        base = _parse_release1_raw(transformed)
+    except Release1ConfigError as exc:
+        raise CurrentConfigError(str(exc)) from None
+
+    for profile_id, warm in warm_paths.items():
+        capacity = _ordinary_path_capacity(base, profile_id)
+        if warm != "all" and warm > capacity:
+            raise CurrentConfigError(
+                f"profile.{profile_id}.warm_paths {warm} exceeds configured "
+                f"ordinary path capacity {capacity}"
+            )
+
+    managed: dict[str, ManagedWireGuardConfig] = dict(managed_bases)
+    for device_id, intent in managed.items():
+        exact_business_targets = {
+            network.network_address
+            for profile in base.structural.profiles.values()
+            if profile.enabled and device_id in profile.device_order
+            for network in profile.destinations
+            if network.prefixlen == 32
+        }
+        for peer in intent.peers:
+            if peer.probe_target in exact_business_targets:
+                raise CurrentConfigError(
+                    f"device.{device_id}.managed_vpn peer {peer.peer_id!r} "
+                    f"probe_target {peer.probe_target} is also an exact Profile "
+                    "destination"
+                )
+
+    groups: dict[tuple[str, str], ManagedWireGuardGroupConfig] = {}
+    for profile_id, profile in base.structural.profiles.items():
+        if not profile.enabled:
+            continue
+        raw_detail = membership_details.get(profile_id, {})
+        unknown_detail_devices = sorted(set(raw_detail) - set(profile.device_order))
+        if unknown_detail_devices:
+            raise CurrentConfigError(
+                f"profile.{profile_id}.device_membership references Device(s) "
+                f"absent from device_order: {', '.join(unknown_detail_devices)}"
+            )
+
+        for device_id in profile.device_order:
+            intent = managed.get(device_id)
+            detail = raw_detail.get(device_id)
+            if detail is not None and intent is None:
+                raise CurrentConfigError(
+                    f"profile.{profile_id}.device_membership.{device_id} "
+                    "is only supported for an enabled managed WireGuard Device"
+                )
+            if intent is None:
+                continue
+
+            memberships = _parse_wireguard_group_peer_memberships(
+                detail,
+                intent,
+                f"profile.{profile_id}.device_membership.{device_id}",
+            )
+            prefixes = tuple(profile.destinations)
+            check = _resolved_profile_availability_for_device(
+                base,
+                profile_id,
+                device_id,
+            )
+            peer_targets = {peer.probe_target for peer in intent.peers}
+            group_check = None
+            if (
+                check is not None
+                and check.mechanism == "icmp"
+                and check.target is not None
+                and any(check.target in prefix_ for prefix_ in prefixes)
+                and check.target not in peer_targets
+            ):
+                group_check = check
+
+            groups[(profile_id, device_id)] = ManagedWireGuardGroupConfig(
+                profile_id=profile_id,
+                device_id=device_id,
+                prefixes=prefixes,
+                peer_memberships=memberships,
+                availability_check=group_check,
+            )
+
+    return CurrentConfig(
+        base=base,
+        managed_vpns=MappingProxyType(managed),
+        wireguard_groups=MappingProxyType(groups),
+        warm_paths=MappingProxyType(warm_paths),
+        managed_reclaim=managed_reclaim,
+    )
+
+
+def parse_release1_config(text: str) -> Release1Config:
+    """Parse the canonical Release-1 TOML surface."""
     try:
         raw = tomllib.loads(text)
     except (tomllib.TOMLDecodeError, TypeError) as exc:
         raise Release1ConfigError(f"invalid TOML: {exc}") from None
+    return _parse_release1_raw(raw)
 
+
+def _parse_release1_raw(raw: Any) -> Release1Config:
+    """Normalize an already parsed Release-1 document."""
     if not isinstance(raw, dict):
         raise Release1ConfigError("top level must be a TOML table")
     unknown_top = sorted(set(raw) - _TOP_LEVEL_KEYS)
@@ -354,6 +644,334 @@ def parse_release1_config(text: str) -> Release1Config:
         helper_routing_policy=helper_routing_policy,
         log_level=log_level,
     )
+
+
+_MANAGED_VPN_KEYS = frozenset(
+    {
+        "kind",
+        "interface",
+        "address",
+        "private_key_file",
+        "listen_port",
+        "peers",
+    }
+)
+_MANAGED_WG_PEER_KEYS = frozenset(
+    {
+        "id",
+        "public_key",
+        "endpoint",
+        "probe_target",
+        "preshared_key_file",
+    }
+)
+_CURRENT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def _parse_managed_wireguard(value: Any, where: str) -> ManagedWireGuardConfig:
+    if not isinstance(value, dict):
+        raise CurrentConfigError(f"{where} must be a TOML table")
+    _reject_current_unknown(value, _MANAGED_VPN_KEYS, where)
+
+    if value.get("kind") != ManagedVpnKind.WIREGUARD.value:
+        raise CurrentConfigError(
+            f'{where}.kind must be exactly "wireguard"'
+        )
+
+    interface = value.get("interface")
+    if (
+        not isinstance(interface, str)
+        or not _IFNAME_RE.fullmatch(interface)
+        or len(interface.encode("utf-8")) > 15
+    ):
+        raise CurrentConfigError(
+            f"{where}.interface must be an exact Linux interface name"
+        )
+
+    address_value = value.get("address")
+    if not isinstance(address_value, str):
+        raise CurrentConfigError(
+            f"{where}.address must be a canonical IPv4 interface prefix"
+        )
+    try:
+        address = ipaddress.ip_interface(address_value)
+    except ValueError:
+        raise CurrentConfigError(
+            f"{where}.address must be a canonical IPv4 interface prefix"
+        ) from None
+    if (
+        not isinstance(address, ipaddress.IPv4Interface)
+        or str(address) != address_value
+    ):
+        raise CurrentConfigError(
+            f"{where}.address must be a canonical IPv4 interface prefix"
+        )
+
+    private_key_file = _parse_secret_file_reference(
+        value.get("private_key_file"),
+        f"{where}.private_key_file",
+    )
+
+    listen_port_value = value.get("listen_port")
+    if listen_port_value is None:
+        listen_port = None
+    elif (
+        type(listen_port_value) is not int
+        or not IP_PORT_MIN <= listen_port_value <= IP_PORT_MAX
+    ):
+        raise CurrentConfigError(
+            f"{where}.listen_port must be an integer in "
+            f"{IP_PORT_MIN}..{IP_PORT_MAX}"
+        )
+    else:
+        listen_port = listen_port_value
+
+    raw_peers = value.get("peers")
+    if not isinstance(raw_peers, list) or not raw_peers:
+        raise CurrentConfigError(
+            f"{where}.peers must be a non-empty array of tables"
+        )
+    peers = tuple(
+        _parse_managed_wireguard_peer(
+            item,
+            f"{where}.peers[{index}]",
+        )
+        for index, item in enumerate(raw_peers)
+    )
+
+    for label, values in (
+        ("id", [peer.peer_id for peer in peers]),
+        ("public_key", [peer.public_key for peer in peers]),
+        ("probe_target", [peer.probe_target for peer in peers]),
+    ):
+        if len(set(values)) != len(values):
+            raise CurrentConfigError(
+                f"{where}.peers contains duplicate {label}"
+            )
+
+    return ManagedWireGuardConfig(
+        kind=ManagedVpnKind.WIREGUARD,
+        interface=interface,
+        address=address,
+        private_key_file=private_key_file,
+        listen_port=listen_port,
+        peers=peers,
+    )
+
+
+def _parse_managed_wireguard_peer(
+    value: Any,
+    where: str,
+) -> ManagedWireGuardPeerConfig:
+    if not isinstance(value, dict):
+        raise CurrentConfigError(f"{where} must be a TOML table")
+    _reject_current_unknown(value, _MANAGED_WG_PEER_KEYS, where)
+
+    peer_id = value.get("id")
+    if not isinstance(peer_id, str) or not _CURRENT_ID_RE.fullmatch(peer_id):
+        raise CurrentConfigError(
+            f"{where}.id must match [a-z0-9][a-z0-9-]*"
+        )
+
+    public_key = _parse_wireguard_public_key(
+        value.get("public_key"),
+        f"{where}.public_key",
+    )
+    endpoint_address, endpoint_port = _parse_wireguard_endpoint(
+        value.get("endpoint"),
+        f"{where}.endpoint",
+    )
+    probe_target = _parse_exact_ipv4(
+        value.get("probe_target"),
+        f"{where}.probe_target",
+    )
+
+    preshared = value.get("preshared_key_file")
+    preshared_key_file = (
+        None
+        if preshared is None
+        else _parse_secret_file_reference(
+            preshared,
+            f"{where}.preshared_key_file",
+        )
+    )
+
+    return ManagedWireGuardPeerConfig(
+        peer_id=peer_id,
+        public_key=public_key,
+        endpoint_address=endpoint_address,
+        endpoint_port=endpoint_port,
+        probe_target=probe_target,
+        preshared_key_file=preshared_key_file,
+    )
+
+
+
+_MANAGED_WG_GROUP_DETAIL_KEYS = frozenset({"peer_order"})
+
+
+def _parse_wireguard_group_peer_memberships(
+    value: Any,
+    intent: ManagedWireGuardConfig,
+    where: str,
+) -> tuple[WireGuardPeerMembershipConfig, ...]:
+    known_ids = tuple(peer.peer_id for peer in intent.peers)
+    if value is None:
+        return tuple(
+            WireGuardPeerMembershipConfig(peer_id)
+            for peer_id in known_ids
+        )
+    if not isinstance(value, dict):
+        raise CurrentConfigError(f"{where} must be a TOML table")
+    _reject_current_unknown(value, _MANAGED_WG_GROUP_DETAIL_KEYS, where)
+    raw_order = value.get("peer_order")
+    if not isinstance(raw_order, list) or not raw_order:
+        raise CurrentConfigError(f"{where}.peer_order must be a non-empty array")
+
+    memberships: list[WireGuardPeerMembershipConfig] = []
+    seen: set[str] = set()
+    known = set(known_ids)
+    for index, item in enumerate(raw_order):
+        item_where = f"{where}.peer_order[{index}]"
+        if not isinstance(item, str):
+            raise CurrentConfigError(f"{item_where} must be a string")
+        parts = item.split(":")
+        if len(parts) == 1:
+            peer_id, reserve = parts[0], False
+        elif len(parts) == 2 and parts[1] == "reserve":
+            peer_id, reserve = parts[0], True
+        else:
+            raise CurrentConfigError(
+                f"{item_where} has unsupported membership suffix; "
+                'only ":reserve" is supported'
+            )
+        if peer_id not in known:
+            raise CurrentConfigError(
+                f"{item_where} references unknown WireGuard peer {peer_id!r}"
+            )
+        if peer_id in seen:
+            raise CurrentConfigError(
+                f"{where}.peer_order contains duplicate peer {peer_id!r}"
+            )
+        seen.add(peer_id)
+        memberships.append(WireGuardPeerMembershipConfig(peer_id, reserve))
+    return tuple(memberships)
+
+
+def _resolved_profile_availability_for_device(
+    base: Release1Config,
+    profile_id: str,
+    device_id: str,
+) -> AvailabilityCheckConfig | None:
+    profile = base.profiles[profile_id]
+    if profile.availability_uses_device_default:
+        return base.devices[device_id].availability_check
+    return profile.availability_check
+
+def _parse_wireguard_public_key(value: Any, where: str) -> str:
+    if not isinstance(value, str):
+        raise CurrentConfigError(
+            f"{where} must be a canonical WireGuard public key"
+        )
+    try:
+        decoded = base64.b64decode(value, validate=True)
+    except (ValueError, TypeError):
+        raise CurrentConfigError(
+            f"{where} must be a canonical WireGuard public key"
+        ) from None
+    if (
+        len(decoded) != 32
+        or base64.b64encode(decoded).decode("ascii") != value
+    ):
+        raise CurrentConfigError(
+            f"{where} must be a canonical WireGuard public key"
+        )
+    return value
+
+
+def _parse_wireguard_endpoint(
+    value: Any,
+    where: str,
+) -> tuple[ipaddress.IPv4Address, int]:
+    if not isinstance(value, str) or value.count(":") != 1:
+        raise CurrentConfigError(
+            f"{where} must be exact-IPv4:UDP-port"
+        )
+    address_text, port_text = value.split(":", 1)
+    address = _parse_exact_ipv4(address_text, f"{where} address")
+    if not port_text.isdigit():
+        raise CurrentConfigError(
+            f"{where} UDP port must be an integer"
+        )
+    port = int(port_text)
+    if (
+        str(port) != port_text
+        or not IP_PORT_MIN <= port <= IP_PORT_MAX
+    ):
+        raise CurrentConfigError(
+            f"{where} UDP port must be in {IP_PORT_MIN}..{IP_PORT_MAX}"
+        )
+    return address, port
+
+
+def _parse_exact_ipv4(value: Any, where: str) -> ipaddress.IPv4Address:
+    if not isinstance(value, str):
+        raise CurrentConfigError(f"{where} must be an exact IPv4 address")
+    try:
+        address = ipaddress.IPv4Address(value)
+    except ipaddress.AddressValueError:
+        raise CurrentConfigError(
+            f"{where} must be an exact IPv4 address"
+        ) from None
+    if str(address) != value:
+        raise CurrentConfigError(
+            f"{where} must be a canonical exact IPv4 address"
+        )
+    return address
+
+
+def _parse_secret_file_reference(value: Any, where: str) -> str:
+    if not isinstance(value, str) or not value or "\x00" in value:
+        raise CurrentConfigError(
+            f"{where} must be a canonical absolute file path"
+        )
+    path = PurePosixPath(value)
+    if (
+        not path.is_absolute()
+        or value == "/"
+        or str(path) != value
+        or ".." in path.parts
+    ):
+        raise CurrentConfigError(
+            f"{where} must be a canonical absolute file path"
+        )
+    return value
+
+
+def _render_managed_peer_transport(
+    intent: ManagedWireGuardConfig,
+    peer: ManagedWireGuardPeerConfig,
+) -> str:
+    local = (
+        ""
+        if intent.listen_port is None
+        else f":{intent.listen_port}"
+    )
+    return (
+        f"udp{local}>{peer.endpoint_address}:{peer.endpoint_port}"
+    )
+
+
+def _reject_current_unknown(
+    body: Mapping[str, Any],
+    allowed: frozenset[str],
+    where: str,
+) -> None:
+    unknown = sorted(set(body) - allowed)
+    if unknown:
+        raise CurrentConfigError(
+            f"{where} has unsupported field(s): {', '.join(unknown)}"
+        )
 
 
 def _parse_operational_log_level(value: Any) -> OperationalLogLevel:

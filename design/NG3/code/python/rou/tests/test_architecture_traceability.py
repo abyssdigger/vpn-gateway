@@ -8,8 +8,12 @@ import unittest
 ROOT = Path(__file__).resolve().parents[6]
 ARCHITECTURE = ROOT / "design/NG3/architecture-ng.md"
 REQUIREMENTS = ROOT / "design/NG3/requirements.md"
+PROJECT_CONVENTIONS = ROOT / "PROJECT-CONVENTIONS.md"
+AGENTS = ROOT / "AGENTS.md"
+REQUIREMENTS_MODEL = ROOT / "design/requirements-model.md"
 TRACE = ROOT / "design/NG3/implementation-traceability.md"
-PRODUCTION = ROOT / "design/NG3/code/python/rou"
+EVIDENCE_INDEX = ROOT / "design/NG3/evidence-index.md"
+REFERENCE_IMPLEMENTATION = ROOT / "design/NG3/code/python/rou"
 STATUS_BASIS = ROOT / "design/NG3/requirement-status-basis.md"
 REQUIREMENT_STATUSES = (
     "open",
@@ -46,6 +50,11 @@ def requirement_nodes() -> tuple[dict[str, object], ...]:
         parent = stack[level - 1]["id"] if level else None
         node: dict[str, object] = {
             "id": requirement_id,
+            "kind": (
+                "constraint"
+                if re.search(r"\.C\d+$", requirement_id)
+                else "requirement"
+            ),
             "decomposition": decomposition,
             "statuses": tuple(statuses),
             "parent": parent,
@@ -78,31 +87,6 @@ def external_status_basis() -> dict[tuple[str, str], str]:
             result[key] = path
     return result
 
-
-def is_constraint_id(requirement_id: str) -> bool:
-    return re.search(r"(?:^|[.-])C\d+(?:[.-]|$)", requirement_id) is not None
-
-
-def formal_architecture_requirement_ids() -> set[str]:
-    result: set[str] = set()
-    active = False
-    for line in ARCHITECTURE.read_text(encoding="utf-8").splitlines():
-        if re.match(
-            r"^\*\*(?:Requirements|Coverage nodes|Covers):\*\*",
-            line,
-        ) or re.match(
-            r"^\*\*(?:Implements|Implements / supports|Supports implementation of|Constrained by):\*\*$",
-            line,
-        ):
-            active = True
-            result.update(re.findall(r"\x60(VPNG-[^\x60]+)\x60", line))
-            continue
-        if active:
-            if not line.strip():
-                active = False
-                continue
-            result.update(re.findall(r"\x60(VPNG-[^\x60]+)\x60", line))
-    return result
 
 def annex_text() -> str:
     text = ARCHITECTURE.read_text(encoding="utf-8")
@@ -186,13 +170,11 @@ def component_specs() -> dict[str, str]:
 
 
 def component_requirement_edges(body: str) -> tuple[tuple[str, str], ...]:
+    validate_component_trace_syntax(body)
     result: list[tuple[str, str]] = []
     in_edges = False
     for line in body.splitlines():
-        if re.match(
-            r"^\*\*(?:Implements|Implements / supports|Supports implementation of):\*\*$",
-            line,
-        ):
+        if line == "**Implements:**":
             in_edges = True
             continue
         if not in_edges:
@@ -203,11 +185,145 @@ def component_requirement_edges(body: str) -> tuple[tuple[str, str], ...]:
                 line,
             )
             if match is None:
-                raise AssertionError(f"requirement edge lacks materialization status: {line}")
+                raise AssertionError(
+                    f"requirement edge lacks materialization status: {line}"
+                )
             result.append((match.group(1), match.group(2)))
             continue
         if not line.strip() or line.startswith("**"):
             in_edges = False
+    return tuple(result)
+
+
+def validate_component_trace_syntax(body: str) -> None:
+    mode: str | None = None
+    for line in body.splitlines():
+        if line == "**Implements:**":
+            mode = "implements"
+            continue
+        if line == "**Constrained by:**":
+            mode = "constrained_by"
+            continue
+        if line.startswith("**Implements:**") or line.startswith("**Constrained by:**"):
+            raise AssertionError(f"trace heading has non-canonical form: {line}")
+
+        status_like = re.search(
+            r"—\s*\[\s*\x60?(?:full|partial|none)\x60?\s*\]",
+            line,
+        )
+        if status_like is not None:
+            if mode != "implements" or re.fullmatch(
+                r"- \x60VPNG-[^\x60]+\x60 — \[\x60(full|partial|none)\x60\]",
+                line,
+            ) is None:
+                raise AssertionError(
+                    f"materialization status outside canonical Implements edge: {line}"
+                )
+            continue
+
+        if line.startswith("- \x60VPNG-"):
+            if mode == "implements":
+                if re.fullmatch(
+                    r"- \x60VPNG-[^\x60]+\x60 — \[\x60(full|partial|none)\x60\]",
+                    line,
+                ) is None:
+                    raise AssertionError(
+                        f"requirement edge has non-canonical form: {line}"
+                    )
+            elif mode == "constrained_by":
+                if re.fullmatch(r"- \x60VPNG-[^\x60]+\x60", line) is None:
+                    raise AssertionError(
+                        f"constraint edge has non-canonical form: {line}"
+                    )
+            else:
+                raise AssertionError(f"trace edge outside canonical block: {line}")
+            continue
+        if not line.strip() or mode is not None:
+            mode = None
+
+
+def component_constraint_edges(body: str) -> tuple[str, ...]:
+    validate_component_trace_syntax(body)
+    result: list[str] = []
+    lines = body.splitlines()
+    for index, line in enumerate(lines):
+        if line != "**Constrained by:**":
+            continue
+        cursor = index + 1
+        while cursor < len(lines) and lines[cursor].startswith("- \x60VPNG-"):
+            match = re.fullmatch(
+                r"- \x60(VPNG-[^\x60]+)\x60",
+                lines[cursor],
+            )
+            if match is None:
+                raise AssertionError(
+                    f"constraint edge has non-canonical form: {lines[cursor]}"
+                )
+            result.append(match.group(1))
+            cursor += 1
+    return tuple(result)
+
+
+def explicit_coverage_index_ids() -> frozenset[str]:
+    architecture = ARCHITECTURE.read_text(encoding="utf-8")
+    start = architecture.index(
+        "## 2.10. Closed requirement architecture coverage index"
+    )
+    end = architecture.index("\n## 3.", start)
+    section = architecture[start:end]
+    result: set[str] = set()
+    in_requirements = False
+    for line in section.splitlines():
+        if line.startswith("**Coverage nodes:**"):
+            in_requirements = True
+            result.update(
+                re.findall(r"\x60(VPNG-[^\x60]+)\x60", line)
+            )
+            continue
+        if not in_requirements:
+            continue
+        if not line.strip():
+            in_requirements = False
+            continue
+        result.update(re.findall(r"\x60(VPNG-[^\x60]+)\x60", line))
+    return frozenset(result)
+
+
+def explicit_architecture_coverage_ids() -> frozenset[str]:
+    result: set[str] = set(explicit_coverage_index_ids())
+    for body in component_specs().values():
+        result.update(item[0] for item in component_requirement_edges(body))
+        result.update(component_constraint_edges(body))
+
+    return frozenset(result)
+
+
+def architecture_evidence_ids() -> tuple[str, ...]:
+    lines = ARCHITECTURE.read_text(encoding="utf-8").splitlines()
+    result: list[str] = []
+    for index, line in enumerate(lines):
+        if not line.startswith("**Evidence:**"):
+            continue
+        payload = line.removeprefix("**Evidence:**").strip()
+        cursor = index + 1
+        while cursor < len(lines) and lines[cursor].strip():
+            if lines[cursor].startswith("**") or lines[cursor].startswith("#"):
+                break
+            payload += " " + lines[cursor].strip()
+            cursor += 1
+        ids = re.findall(r"\x60(EV-\d{5})\x60", payload)
+        remainder = re.sub(r"\x60EV-\d{5}\x60", "", payload)
+        remainder = remainder.translate(str.maketrans("", "", " ,.;"))
+        if remainder.strip():
+            raise AssertionError(
+                "stable architecture Evidence field contains non-EV content: "
+                + payload
+            )
+        if not ids:
+            raise AssertionError(
+                "stable architecture Evidence field has no stable EV address"
+            )
+        result.extend(ids)
     return tuple(result)
 
 
@@ -230,31 +346,83 @@ class StructuredArchitectureTraceabilityTests(unittest.TestCase):
                     f"requirement must have exactly one status, found {node['statuses']}",
                 )
 
-
     def test_non_arch_nodes_are_outside_architecture_closure_edges(self):
-        formal = formal_architecture_requirement_ids()
+        direct = explicit_architecture_coverage_ids()
         non_arch = {
             str(node["id"])
             for node in requirement_nodes()
             if node["statuses"] == ("non_arch",)
         }
         self.assertTrue(non_arch)
-        self.assertEqual(set(), non_arch & formal)
+        self.assertEqual(set(), non_arch & direct)
 
     def test_non_arch_requirement_emits_warning(self):
+        import warnings
+
         for node in requirement_nodes():
             if node["statuses"] != ("non_arch",):
                 continue
-            requirement_id = str(node["id"])
-            if is_constraint_id(requirement_id):
+            if node["kind"] == "constraint":
                 continue
+            requirement_id = str(node["id"])
             with self.subTest(requirement=requirement_id):
-                import warnings
                 warnings.warn(
                     f"{requirement_id}: Requirement [non_arch] requires explicit review "
                     "that it has no architecture component and cannot be [permanent]",
                     UserWarning,
                 )
+
+    def test_current_governing_docs_have_no_stale_cycle_or_release_identity(self):
+        requirements = REQUIREMENTS.read_text(encoding="utf-8")
+        architecture = ARCHITECTURE.read_text(encoding="utf-8")
+        self.assertNotIn("**Cycle:**", requirements)
+        self.assertNotIn("design-cycle draft", requirements)
+        self.assertIsNone(
+            re.search(
+                r"\bRelease-\d+\s*/\s*\d+\.\d+\.\d+\b",
+                architecture,
+            )
+        )
+        self.assertIsNone(
+            re.search(r"\brelease/\d+\.\d+\.\d+/", architecture)
+        )
+
+    def test_release_methodology_is_scope_driven_not_technology_specific(self):
+        conventions = PROJECT_CONVENTIONS.read_text(encoding="utf-8")
+        start = conventions.index(
+            "### 10.4. QA и предрелизная проверка фактического исполнения"
+        )
+        end = conventions.index("\n### 10.5.", start)
+        methodology = conventions[start:end]
+        for technology in ("WireGuard", "OpenConnect", "L2TP"):
+            with self.subTest(technology=technology):
+                self.assertNotIn(technology, methodology)
+        self.assertIn("release/<version>/RELEASE-SCOPE.md", methodology)
+
+    def test_projectholder_role_identifier_is_canonical_in_current_normative_docs(self):
+        current_docs = (
+            AGENTS,
+            PROJECT_CONVENTIONS,
+            REQUIREMENTS_MODEL,
+            REQUIREMENTS,
+        )
+        forbidden = (
+            re.compile(r"\bproject\s+holder\b", re.IGNORECASE),
+            re.compile(r"\bproject-holder\b", re.IGNORECASE),
+            re.compile(r"владел(?:ец|ьца|ьцу|ьцем|ьце)\s+проекта", re.IGNORECASE),
+            re.compile(r"владелец\s+разработки", re.IGNORECASE),
+        )
+        for path in current_docs:
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(path=path):
+                self.assertIn("projectholder", text)
+                for pattern in forbidden:
+                    self.assertIsNone(pattern.search(text))
+        conventions = PROJECT_CONVENTIONS.read_text(encoding="utf-8")
+        self.assertIn(
+            "`projectholder` является каноническим буквальным идентификатором проектной роли",
+            conventions,
+        )
 
     def test_stable_architecture_uses_only_stable_evidence_addresses(self):
         architecture = ARCHITECTURE.read_text(encoding="utf-8")
@@ -262,15 +430,26 @@ class StructuredArchitectureTraceabilityTests(unittest.TestCase):
             re.search(r"\bEXP-\d+\b", architecture),
             "stable architecture must reference experiment evidence only through EV IDs",
         )
+        ids = architecture_evidence_ids()
+        self.assertTrue(ids)
+        registered = set(
+            re.findall(
+                r"^## (EV-\d{5}) \u2014 ",
+                EVIDENCE_INDEX.read_text(encoding="utf-8"),
+                re.MULTILINE,
+            )
+        )
+        self.assertTrue(registered)
+        self.assertEqual(set(), set(ids) - registered)
 
     def test_pending_closure_requirements_have_structured_architecture_entry(self):
-        architecture = ARCHITECTURE.read_text(encoding="utf-8")
         pending = [
             str(node["id"])
             for node in requirement_nodes()
             if node["statuses"] == ("pending_closure",)
         ]
-        missing = [item for item in pending if f"\x60{item}\x60" not in architecture]
+        direct = explicit_architecture_coverage_ids()
+        missing = [item for item in pending if item not in direct]
         self.assertEqual([], missing)
 
     def test_external_requirement_status_basis_is_explicit(self):
@@ -311,46 +490,67 @@ class StructuredArchitectureTraceabilityTests(unittest.TestCase):
                 self.assertIn("Architecture:", content)
                 self.assertIn(spec_id, content)
 
-    def test_every_production_python_unit_is_traced_or_explicit_debt(self):
+    def test_every_reference_python_unit_is_traced_or_explicit_debt(self):
         mapping, debt = trace_manifest()
-        actual = {str(path.relative_to(ROOT)) for path in PRODUCTION.glob("*.py")}
+        actual = {
+            str(path.relative_to(ROOT))
+            for path in REFERENCE_IMPLEMENTATION.glob("*.py")
+        }
         self.assertEqual(actual, set(mapping) | set(debt))
         for path, reason in debt.items():
             with self.subTest(debt=path):
-                self.assertTrue(reason.strip(), "architecture debt requires an explicit reason")
+                self.assertTrue(
+                    reason.strip(),
+                    "architecture debt requires an explicit reason",
+                )
 
     def test_closed_requirements_have_direct_or_aggregate_architecture_closure(self):
-        architecture = ARCHITECTURE.read_text(encoding="utf-8")
         nodes = requirement_nodes()
-        children: dict[str, list[dict[str, object]]] = {}
+        by_id = {str(node["id"]): node for node in nodes}
+        children: dict[str, list[str]] = {}
         for node in nodes:
             parent = node["parent"]
             if parent is not None:
-                children.setdefault(str(parent), []).append(node)
+                children.setdefault(str(parent), []).append(str(node["id"]))
+
+        direct = explicit_architecture_coverage_ids()
+        self.assertEqual(set(), direct - set(by_id))
+        cache: dict[str, bool] = {}
+
+        def covered(requirement_id: str) -> bool:
+            if requirement_id in cache:
+                return cache[requirement_id]
+            if requirement_id in direct:
+                cache[requirement_id] = True
+                return True
+            node = by_id[requirement_id]
+            immediate = children.get(requirement_id, [])
+            architecture_applicable = [
+                child_id
+                for child_id in immediate
+                if by_id[child_id]["statuses"] != ("non_arch",)
+            ]
+            value = (
+                node["decomposition"] == "complete"
+                and bool(architecture_applicable)
+                and all(
+                    by_id[child_id]["statuses"] == ("non_arch",)
+                    or covered(child_id)
+                    for child_id in immediate
+                )
+            )
+            cache[requirement_id] = value
+            return value
 
         closed = [node for node in nodes if node["statuses"] == ("closed",)]
         self.assertTrue(closed)
         for node in closed:
             requirement_id = str(node["id"])
-            if f"\x60{requirement_id}\x60" in architecture:
-                continue
-            immediate = children.get(requirement_id, [])
             with self.subTest(requirement=requirement_id):
-                self.assertEqual("complete", node["decomposition"])
-                architecture_applicable = [
-                    child for child in immediate
-                    if child["statuses"] != ("non_arch",)
-                ]
                 self.assertTrue(
-                    architecture_applicable,
-                    "aggregate closure requires an architecture-applicable immediate child",
-                )
-                self.assertTrue(
-                    all(
-                        child["statuses"] in {("closed",), ("non_arch",)}
-                        for child in immediate
-                    ),
-                    "aggregate closure requires every immediate child to be closed or non_arch",
+                    covered(requirement_id),
+                    "closed node lacks structured direct coverage "
+                    "or complete-child aggregation",
                 )
 
     def test_every_trace_target_is_a_requirement_bearing_component_spec(self):
@@ -360,10 +560,7 @@ class StructuredArchitectureTraceabilityTests(unittest.TestCase):
             for spec_id in targets:
                 with self.subTest(path=path, spec=spec_id):
                     self.assertIn(spec_id, specs)
-                    self.assertRegex(
-                        specs[spec_id],
-                        r"\*\*(?:Implements|Implements / supports|Supports implementation of):\*\*",
-                    )
+                    self.assertIn("**Implements:**", specs[spec_id])
 
     def test_component_ids_are_unique_and_match_annex(self):
         text = annex_text()
@@ -387,12 +584,72 @@ class StructuredArchitectureTraceabilityTests(unittest.TestCase):
         specs = component_specs()
         self.assertTrue(specs)
         for spec_id, body in specs.items():
-            if re.search(
-                r"\*\*(?:Implements|Implements / supports|Supports implementation of):\*\*",
-                body,
-            ):
+            if "**Implements:**" in body:
                 with self.subTest(spec=spec_id):
                     self.assertTrue(component_requirement_edges(body))
+
+    def test_coverage_index_uses_neutral_node_label(self):
+        architecture = ARCHITECTURE.read_text(encoding="utf-8")
+        self.assertNotIn("**Covers:**", architecture)
+        start = architecture.index(
+            "## 2.10. Closed requirement architecture coverage index"
+        )
+        end = architecture.index("\n## 3.", start)
+        section = architecture[start:end]
+        self.assertNotIn("**Requirements:**", section)
+        self.assertIn("**Coverage nodes:**", section)
+
+    def test_component_trace_edges_use_only_canonical_blocks(self):
+        for spec_id, body in component_specs().items():
+            with self.subTest(spec=spec_id):
+                validate_component_trace_syntax(body)
+
+    def test_trace_parser_rejects_status_like_edge_outside_implements(self):
+        cases = (
+            "**Constrained by:**\n- \x60VPNG-X\x60 — [\x60full\x60]",
+            "**Constrained by:**\n- VPNG-X — [\x60full\x60]",
+            "**Implements:**\n- VPNG-X — [\x60partial\x60]",
+            "plain prose\n- VPNG-X — [\x60none\x60]",
+            "plain prose\n- VPNG-X — [full] (stale)",
+            "**Implements:**\n- VPNG-X — [partial] (annotation)",
+        )
+        for body in cases:
+            with self.subTest(body=body):
+                with self.assertRaises(AssertionError):
+                    validate_component_trace_syntax(body)
+
+        validate_component_trace_syntax(
+            "**Implements:**\n- \x60VPNG-X\x60 — [\x60full\x60]"
+        )
+        validate_component_trace_syntax(
+            "ordinary prose without a materialization marker"
+        )
+
+    def test_component_edges_are_typed_requirement_vs_constraint(self):
+        nodes = {str(node["id"]): node for node in requirement_nodes()}
+        for spec_id, body in component_specs().items():
+            self.assertNotIn("**Implements / supports:**", body)
+            self.assertNotIn("**Supports implementation of:**", body)
+            for requirement_id, _ in component_requirement_edges(body):
+                with self.subTest(spec=spec_id, implements=requirement_id):
+                    self.assertIn(requirement_id, nodes)
+                    self.assertEqual(
+                        "requirement",
+                        nodes[requirement_id]["kind"],
+                    )
+            for constraint_id in component_constraint_edges(body):
+                with self.subTest(spec=spec_id, constrained_by=constraint_id):
+                    self.assertIn(constraint_id, nodes)
+                    self.assertEqual(
+                        "constraint",
+                        nodes[constraint_id]["kind"],
+                    )
+
+    def test_materialization_explanation_label_is_canonical(self):
+        architecture = ARCHITECTURE.read_text(encoding="utf-8")
+        self.assertNotRegex(architecture, r"\*\*Материализация\s+R[^:]*:\*\*")
+        self.assertNotIn("**Пробел материализации:**", architecture)
+        self.assertNotIn("**Пробелы материализации:**", architecture)
 
     def test_non_full_requirement_edges_explain_the_gap(self):
         for spec_id, body in component_specs().items():
@@ -402,7 +659,7 @@ class StructuredArchitectureTraceabilityTests(unittest.TestCase):
                 with self.subTest(spec=spec_id):
                     self.assertRegex(
                         body,
-                        r"\*\*Пробел(?:ы)? материализации:\*\*",
+                        r"\*\*Материализация:\*\*",
                     )
 
     def test_component_local_implementation_edges_are_in_full_manifest(self):

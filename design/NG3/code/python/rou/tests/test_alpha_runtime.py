@@ -1,16 +1,31 @@
 from ipaddress import IPv4Address
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from rou.alpha_runtime import (
     AlphaPreparedPolicy,
     AlphaReconcileStatus,
+    AlphaRuntimeError,
+    build_alpha_availability_ownership_dependencies,
+    reconcile_alpha_availability_wireguard_once,
     reconcile_alpha_payload_once,
+    reconcile_alpha_wireguard_peers_once,
 )
 from rou.host_publication_policy import HostPublicationSelectorKind
 from rou.interface_identity import InterfaceIdentity
 from rou.payload_routing_desired import ManagedRouteType
+from rou.managed_device_manager import (
+    ManagedDeviceDesiredState,
+    ManagedDeviceRealization,
+)
+from rou.managed_wireguard_adapter import ManagedWireGuardState
+from rou.probe_runtime import ProbeOwnershipDependencyState
+from rou.wireguard_peer_manager import (
+    WireGuardGroupOwnershipRecord,
+    WireGuardPeerRealization,
+)
+from rou.wireguard_peer_runtime import WireGuardPeerRuntimeResult
 
 
 CONFIG = """
@@ -29,6 +44,211 @@ device_order = ["ovpn"]
 
 
 class AlphaPreparedPolicyTests(unittest.TestCase):
+    def test_managed_vpn_is_retained_for_runtime_materialization(self):
+        prepared = AlphaPreparedPolicy.from_text(
+            """
+[device.wg-main]
+enabled = true
+use_outbound_nat = true
+
+[device.wg-main.managed_vpn]
+kind = "wireguard"
+interface = "wg0"
+address = "10.200.0.1/32"
+private_key_file = "/etc/vpn-gate/secrets/wg-main.key"
+
+[[device.wg-main.managed_vpn.peers]]
+id = "edge-a"
+public_key = "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA="
+endpoint = "198.51.100.10:51820"
+probe_target = "10.201.0.1"
+
+[profile.alpha]
+enabled = true
+direction = "outbound"
+destinations = ["10.253.0.0/16"]
+device_order = ["wg-main"]
+""",
+            local_address=IPv4Address("198.19.255.2"),
+        )
+        self.assertEqual(
+            tuple(prepared.current_config.managed_vpns),
+            ("wg-main",),
+        )
+        self.assertEqual(
+            prepared.config.structural.devices["wg-main"].expected_interfaces[0].value,
+            "wg0",
+        )
+
+    def test_managed_wireguard_current_path_joins_shared_probe_plane(self):
+        prepared = AlphaPreparedPolicy.from_text(
+            """
+[device.wg-main]
+enabled = true
+use_outbound_nat = true
+
+[device.wg-main.managed_vpn]
+kind = "wireguard"
+interface = "wg0"
+address = "10.200.0.1/32"
+private_key_file = "/etc/vpn-gate/secrets/wg-main.key"
+
+[[device.wg-main.managed_vpn.peers]]
+id = "edge-a"
+public_key = "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA="
+endpoint = "198.51.100.10:51820"
+probe_target = "10.201.0.1"
+
+[profile.alpha]
+enabled = true
+direction = "outbound"
+destinations = ["10.253.0.0/16"]
+device_order = ["wg-main"]
+
+[profile.alpha.availability_check]
+mechanism = "icmp"
+target = "10.253.0.1"
+""",
+            local_address=IPv4Address("198.19.255.2"),
+        )
+        host_boundary = InterfaceIdentity("vnga-inner0", 7)
+        desired = prepared.build_current(
+            host_boundary,
+            (
+                InterfaceIdentity("lo", 1),
+                host_boundary,
+                InterfaceIdentity("wg0", 11),
+            ),
+        )
+
+        assembly = prepared.last_probe_assembly
+        self.assertIsNotNone(assembly)
+        assert assembly is not None
+        self.assertEqual(len(assembly.availability_intents), 1)
+        self.assertEqual(len(assembly.peer_intents), 1)
+        self.assertEqual(len(assembly.group_intents), 1)
+        self.assertEqual(
+            {type(item.owner).__name__ for item in assembly.probe.rules},
+            {
+                "ProbePolicyOwner",
+                "WireGuardPeerProbeOwner",
+                "WireGuardGroupProbeOwner",
+            },
+        )
+        self.assertEqual(
+            len(desired.nft.probe_local),
+            len(assembly.probe.local_rules),
+        )
+        self.assertEqual(
+            {context.intent.owner for context in prepared.availability_runtime.current_contexts},
+            {assembly.availability_intents[0].owner},
+        )
+
+    def test_wireguard_peer_helper_uses_current_alpha_probe_plane(self):
+        prepared = AlphaPreparedPolicy.from_text(
+            """
+[device.wg-main]
+enabled = true
+use_outbound_nat = false
+
+[device.wg-main.managed_vpn]
+kind = "wireguard"
+interface = "wg0"
+address = "10.200.0.1/32"
+private_key_file = "/run/private.key"
+
+[[device.wg-main.managed_vpn.peers]]
+id = "edge-a"
+public_key = "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA="
+endpoint = "198.51.100.10:51820"
+probe_target = "10.201.0.1"
+
+[profile.alpha]
+enabled = true
+direction = "outbound"
+destinations = ["10.253.0.0/16"]
+device_order = ["wg-main"]
+
+[profile.alpha.availability_check]
+mechanism = "icmp"
+target = "10.253.0.1"
+""",
+            local_address=IPv4Address("198.19.255.2"),
+        )
+        host_boundary = InterfaceIdentity("vnga-inner0", 7)
+        prepared.build_current(
+            host_boundary,
+            (
+                InterfaceIdentity("lo", 1),
+                host_boundary,
+                InterfaceIdentity("wg0", 11),
+            ),
+        )
+        base = ManagedDeviceRealization(
+            device_id="wg-main",
+            desired_state=ManagedDeviceDesiredState.PRESENT,
+            desired_generation="base-a",
+            confirmed_state=ManagedWireGuardState.PRESENT,
+            confirmed_generation="base-a",
+        )
+        coordinator = SimpleNamespace()
+        coordinator.reconcile = Mock(
+            return_value=WireGuardPeerRuntimeResult(())
+        )
+        backend = object()
+
+        with patch(
+            "rou.alpha_runtime.LinuxStructuralPolicyBackend",
+            return_value=backend,
+        ):
+            result = reconcile_alpha_wireguard_peers_once(
+                prepared,
+                (base,),
+                coordinator,
+                object(),
+                object(),
+                object(),
+            )
+
+        self.assertTrue(result.confirmed)
+        coordinator.reconcile.assert_called_once()
+        args, kwargs = coordinator.reconcile.call_args
+        self.assertIs(args[0], prepared.current_config)
+        self.assertEqual(args[1], (base,))
+        self.assertEqual(args[2], prepared.last_path_routes)
+        self.assertIs(args[3], prepared.last_probe_assembly)
+        self.assertIs(kwargs["snapshot_observer"], backend)
+        self.assertIn("probe_driver", kwargs)
+        self.assertIn("ownership", kwargs)
+
+    def test_wireguard_peer_helper_requires_current_probe_plane(self):
+        prepared = AlphaPreparedPolicy.from_text(
+            CONFIG,
+            local_address=IPv4Address("198.19.255.2"),
+        )
+        with self.assertRaisesRegex(
+            AlphaRuntimeError,
+            "current probe desired assembly",
+        ):
+            reconcile_alpha_wireguard_peers_once(
+                prepared,
+                (),
+                SimpleNamespace(),
+                object(),
+                object(),
+                object(),
+            )
+
+    def test_external_device_still_uses_current_parser_compatibility_path(self):
+        prepared = AlphaPreparedPolicy.from_text(
+            CONFIG,
+            local_address=IPv4Address("198.19.255.2"),
+        )
+        self.assertEqual(
+            tuple(prepared.config.structural.devices),
+            ("ovpn",),
+        )
+
     def test_zero_path_is_fail_closed_but_admits_vpn_transport(self):
         prepared = AlphaPreparedPolicy.from_text(
             CONFIG,
@@ -131,7 +351,10 @@ class AlphaPreparedPolicyTests(unittest.TestCase):
             (InterfaceIdentity("lo", 1), host_boundary, vpn0),
         )
         self.assertIsNotNone(availability.last_probe_assembly)
-        self.assertEqual(len(availability.last_probe_assembly.intents), 1)
+        self.assertEqual(
+            len(availability.last_probe_assembly.availability_intents),
+            1,
+        )
         self.assertEqual(len(desired.nft.probe_local), 2)
 
         snat = AlphaPreparedPolicy.from_text(
@@ -384,6 +607,122 @@ firewall = [
         )
         self.assertEqual(len(desired.nft.payload_nat.masquerade_rules), 1)
         self.assertEqual(len(desired.nft.device_firewall.chains), 2)
+
+
+    def test_confirmed_no_owner_is_valid_availability_dependency_generation(self):
+        prepared = AlphaPreparedPolicy.from_text(
+            """
+[device.wg-main]
+enabled = true
+use_outbound_nat = false
+
+[device.wg-main.managed_vpn]
+kind = "wireguard"
+interface = "wg0"
+address = "10.200.0.1/32"
+private_key_file = "/run/private.key"
+
+[[device.wg-main.managed_vpn.peers]]
+id = "edge-a"
+public_key = "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA="
+endpoint = "198.51.100.10:51820"
+probe_target = "10.201.0.1"
+
+[profile.alpha]
+enabled = true
+direction = "outbound"
+destinations = ["10.253.0.0/16"]
+device_order = ["wg-main"]
+
+[profile.alpha.availability_check]
+mechanism = "icmp"
+target = "10.253.0.1"
+""",
+            local_address=IPv4Address("198.19.255.2"),
+        )
+        host_boundary = InterfaceIdentity("vnga-inner0", 7)
+        prepared.build_current(
+            host_boundary,
+            (
+                InterfaceIdentity("lo", 1),
+                host_boundary,
+                InterfaceIdentity("wg0", 11),
+            ),
+        )
+        realization = WireGuardPeerRealization(
+            device_id="wg-main",
+            base_generation="base-a",
+            interface_ifname="wg0",
+            interface_ifindex=11,
+            group_owners=(
+                WireGuardGroupOwnershipRecord("alpha", None),
+            ),
+            generation="d002-generation-a",
+        )
+        dependencies = build_alpha_availability_ownership_dependencies(
+            prepared,
+            WireGuardPeerRuntimeResult((realization,)),
+        )
+        dependency = next(iter(dependencies.values()))
+        self.assertEqual(
+            dependency.state,
+            ProbeOwnershipDependencyState.CONFIRMED,
+        )
+        self.assertEqual(
+            dependency.generation,
+            "d002-generation-a",
+        )
+
+        unconfirmed = build_alpha_availability_ownership_dependencies(
+            prepared,
+            None,
+        )
+        self.assertEqual(
+            next(iter(unconfirmed.values())).state,
+            ProbeOwnershipDependencyState.UNCONFIRMED,
+        )
+
+    def test_combined_reconcile_orders_d002_before_a007_completion(self):
+        prepared = Mock()
+        preparation = SimpleNamespace(confirmed=True)
+        wireguard = WireGuardPeerRuntimeResult(())
+        calls = []
+
+        with (
+            patch(
+                "rou.alpha_runtime.prepare_alpha_availability_probe_plane_once",
+                side_effect=lambda *_: calls.append("prepare") or preparation,
+            ),
+            patch(
+                "rou.alpha_runtime.reconcile_alpha_wireguard_peers_once",
+                side_effect=lambda *_: calls.append("d002") or wireguard,
+            ),
+            patch(
+                "rou.alpha_runtime.build_alpha_availability_ownership_dependencies",
+                side_effect=lambda *_: calls.append("dependencies") or {},
+            ),
+            patch(
+                "rou.alpha_runtime.reconcile_alpha_availability_after_probe_plane_once",
+                side_effect=lambda *_: calls.append("a007_a004")
+                or SimpleNamespace(confirmed=True),
+            ),
+        ):
+            result, realized, error = reconcile_alpha_availability_wireguard_once(
+                prepared,
+                (),
+                SimpleNamespace(),
+                object(),
+                object(),
+                object(),
+            )
+
+        self.assertTrue(result.confirmed)
+        self.assertIs(realized, wireguard)
+        self.assertIsNone(error)
+        self.assertEqual(
+            calls,
+            ["prepare", "d002", "dependencies", "a007_a004"],
+        )
 
 
 if __name__ == "__main__":

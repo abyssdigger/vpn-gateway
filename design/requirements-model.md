@@ -87,9 +87,9 @@
 Это только presentation convention: отступ не является частью нормативной семантики.
 
 Пунктуация requirement-state синтаксиса не входит в имя label/link и поэтому не
-выделяется как code. В обычном Markdown-тексте моноширинно выделяются только константные имена/значения:
-[`open`], [`pending_closure`], [`closed`], [`rejected_closure`], [`postponed`], [`permanent`], [`non_arch`],
-[`decomposition`: `complete`], [`decomposition`: `incomplete`],
+выделяется как code. В обычном Markdown-тексте моноширинно выделяются только константные
+имена/значения, включая labels канонического requirement-status enum, значения
+[`decomposition`: `complete`] / [`decomposition`: `incomplete`] и имена
 [`decomp`: ...], [`unreal`: ...], [`broken`: ...]. Скобки, двоеточия, запятые,
 стрелки и конкретные ID/значения остаются обычным текстом. В fenced code block дополнительное
 inline-code выделение не требуется, потому что весь block уже моноширинный.
@@ -1584,12 +1584,13 @@ Evidence доказывает требование.
   [`decomposition`: `complete`] или [`decomposition`: `incomplete`];
 - cross-tree зависимости декомпозиции фиксируются рядом с заблокированным узлом ссылкой
   [`decomp`: <blocker> -> <pending|deblocker>];
-- каждый нормативный узел обязан иметь ровно один статус требования из взаимоисключающих
-  labels [`open`], [`pending_closure`], [`closed`], [`rejected_closure`], [`postponed`] или
-  [`permanent`];
+- каждый нормативный узел обязан иметь ровно один статус требования из канонического
+  взаимоисключающего requirement-status enum, определенного ниже;
   архитектурная закрытость фиксируется только [`closed`], [`postponed`] исключает
-  обязательство из текущего development/release frontier, а [`permanent`] задает
-  постоянно действующее обязательство без конечного architecture closure;
+  обязательство из текущего development/release frontier, [`permanent`] задает
+  постоянно действующее обязательство без конечного architecture closure, а [`non_arch`]
+  выводит узел из architecture-closure lifecycle, сохраняя его нормативную силу в собственной
+  области проекта;
 - requirement-документ не хранит ссылки на конкретные архитектурные решения: чтобы
   определить, чем закрыт нормативный узел, необходимо найти его стабильный ID в архитектурных
   документах;
@@ -1626,6 +1627,19 @@ Evidence доказывает требование.
 только при наличии такого явного пути. Реестр должен вести к основанию, позволяющему проверить
 причину исключения узла из текущей области работ, границы этого исключения и условие либо
 способ возобновления работы, если они известны.
+
+Для текущей нормативной стадии канонический current-state pointer для таких оснований находится
+в stage-specific `requirement-status-basis.md`; устойчивые postponement/deferral records
+хранятся в `design/deferrals/`. Deferral record требуется, когда [`postponed`] опирается на
+принятое решение об исключении из frontier, которое должно пережить конкретный review/chat.
+Record как минимум фиксирует затронутые R/C, причину/основание, scope исключения и известный
+re-entry condition либо явно указывает, что условие или способ re-entry еще не определены.
+
+Re-entry не переписывает исторический deferral как будто postponement не существовал. Новый
+re-entry/applicability review фиксирует актуальное решение, stage-specific status-basis pointer
+обновляется на текущее основание, а прежний deferral остается historical evidence. Изменение
+или удаление одного лишь deferral-файла без соответствующего текущего status/basis update не
+меняет requirement frontier.
 
 ### Статус требования
 

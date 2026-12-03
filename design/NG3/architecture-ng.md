@@ -522,8 +522,6 @@ Lower Machinery переиспользуется только при совпа�
 
 ### 2.9.3. Target production-runtime language boundary
 
-**Covers:** `VPNG-D001-R1.R1.R8.R1`, `VPNG-D001-R1.R1.R8.R2`.
-
 Rust является target implementation boundary, а не component role и не источником product
 semantics. Финальная stable production runtime boundary включает configuration normalization,
 lifecycle/runtime state, policy calculation/reconciliation, VPN-path observation и
@@ -576,7 +574,7 @@ owners/sections, через которые реализуется соответ
 
 ### Managed VPN routing and supported VPN integration
 
-**Requirements:** `VPNG-U001`, `VPNG-U001-R1`, `VPNG-U001-R1.R3`,
+**Coverage nodes:** `VPNG-U001`, `VPNG-U001-R1`, `VPNG-U001-R1.R3`,
 `VPNG-U001-R1.R3.C1`, `VPNG-U001-R1.R3.C1.R1.R1`,
 `VPNG-U001-R1.R3.C1.R1.R2`, `VPNG-U001-R1.R3.C3`,
 `VPNG-U001-R1.R3.C3.R1`, `VPNG-U001-R1.R3.R6`,
@@ -593,7 +591,7 @@ VPN-GATE owns its own network policy rather than VPN-specific configuration.
 
 ### Ordinary-host integration and helper scope
 
-**Requirements:** `VPNG-U001-R2.R1`, `VPNG-U001-R2.R1.R1`,
+**Coverage nodes:** `VPNG-U001-R2.R1`, `VPNG-U001-R2.R1.R1`,
 `VPNG-U001-R5`, `VPNG-U001-R5.R1`, `VPNG-U001-R5.R1.R1`,
 `VPNG-U001-R5.R2.C1`.
 
@@ -607,7 +605,7 @@ architecture is separated into E.003/E.004 and remains constrained out of Releas
 
 ### Aggressive host routing and administrative protective mode
 
-**Requirements:** `VPNG-U001-R5.R2`, `VPNG-U001-R5.R2.R1`,
+**Coverage nodes:** `VPNG-U001-R5.R2`, `VPNG-U001-R5.R2.R1`,
 `VPNG-U001-R5.R2.R2`, `VPNG-U001-R5.R2.R3`,
 `VPNG-U001-R5.R2.R3.R1`, `VPNG-U001-R5.R2.R3.R2`,
 `VPNG-U004-R5`, `VPNG-U004-R5.R1`, `VPNG-U004-R5.R2`,
@@ -624,7 +622,7 @@ Private-network containment gate. `EV-00040` подтверждает необх
 
 ### Human configuration and Device/Profile policy model
 
-**Requirements:** `VPNG-U001-R4`,
+**Coverage nodes:** `VPNG-U001-R4`,
 `VPNG-U001-R1.R4`, `VPNG-U001-R1.R4.R1`, `VPNG-U001-R1.R4.R2`,
 `VPNG-U001-R4.R5.R1`, `VPNG-U001-R4.R5.R2`,
 `VPNG-U001-R4.R5.R3`, `VPNG-U001-R4.R5.R4`,
@@ -650,7 +648,7 @@ meaning.
 
 ### Inbound source identity, packet matching and return affinity
 
-**Requirements:** `VPNG-U001-R3`, `VPNG-U002-R2.R1.R3`,
+**Coverage nodes:** `VPNG-U001-R3`, `VPNG-U002-R2.R1.R3`,
 `VPNG-U003-R4`.
 
 **Architecture coverage:** A.005/C.001/C.003 preserve literal payload source/destination/type
@@ -661,7 +659,7 @@ established return traffic instead of reclassifying it onto another allowed path
 
 ### Explicit VPN traffic policy and inbound first-release bound
 
-**Requirements:** `VPNG-U002`, `VPNG-U002-R2`, `VPNG-U002-R2.R2.R2`,
+**Coverage nodes:** `VPNG-U002`, `VPNG-U002-R2`, `VPNG-U002-R2.R2.R2`,
 `VPNG-U002-R2.R3.C1`, `VPNG-U002-R2.R3.C1.R1`.
 
 **Architecture coverage:** A.002/A.005 define explicit Profile/Device intent and pre-actuation
@@ -672,7 +670,7 @@ runtime discovery.
 
 ### Multi-path preference and availability adaptation
 
-**Requirements:** `VPNG-U003`, `VPNG-U003-R3`, `VPNG-U003-R3.R1.R1`,
+**Coverage nodes:** `VPNG-U003`, `VPNG-U003-R3`, `VPNG-U003-R3.R1.R1`,
 `VPNG-U003-R3.R2.R1`, `VPNG-U003-R3.R5.R1`, `VPNG-U003-R3.R5.R2`,
 `VPNG-U003-R3.R6.R3.R1.C1`.
 
@@ -684,7 +682,7 @@ confirmation. Release-1 physical probe mechanism is ICMP only.
 
 ### Safety, recovery and operator truth
 
-**Requirements:** `VPNG-U004`, `VPNG-U004-R4.R6`,
+**Coverage nodes:** `VPNG-U004`, `VPNG-U004-R4.R6`,
 `VPNG-U004-R5.C1`, `VPNG-M001-R1.R1.R2.R1`,
 `VPNG-M001-R1.R1.R3.R1`, `VPNG-M001-R1.R1.C1.R1`, `VPNG-M001-R2`.
 
@@ -774,7 +772,7 @@ are materialized by `PROJECT-CONVENTIONS.md` §10. Non-architectural release con
 policy but are not architecture-coverage nodes; the M-class constraints
 classify the operator/maintenance beneficiary of the compatibility lifecycle rather than the
 actor implementing the release rule; runtime observability for `VPNG-D001-R3.R1.R1` belongs to
-A.008 and is [`full`] for Release-1 / 0.1.0: the canonical root `VERSION` value is
+A.008 and is [`full`] for the current Release-1 architecture: the canonical root `VERSION` value is
 published by the supported JSON and compact-text current-status presentations.
 
 **Evidence:** `EV-00010`.
@@ -1731,7 +1729,7 @@ semantic Device/Profile/binding/policy/availability contracts.
 - `VPNG-D001-R1.R1.R3.R2` — [`full`]
 - `VPNG-D001-R1.R1.R5` — [`full`]
 
-**Current managed-configuration remainder:** перенесенная DM-реализация использует более ранний
+**Материализация:** перенесенная DM-реализация использует более ранний
 configuration contract. Явное управление задается наличием `managed_vpn`, а не текущим
 `managed = true|false`; `keep_present` отсутствует; `peer_balancing` отсутствует;
 peer order/reserve принадлежат Profile-derived recoverable group, а не WireGuard Device/peer;
@@ -2102,10 +2100,9 @@ A.007 observation сходится A.004 route-priority state; ordinary/reserve 
 
 **Current-model note:** D.002 dependency semantics после refactor должны относиться к новой
 exact-subnet realization semantics вместо старой Profile-derived recoverable-group model.
-A.007 сам по себе не определяет granularity probing для таких реализаций. Текущий
-`VPNG-U003-R5.R11.C1` фиксирует принятую на данный момент границу scope — одну точку проверки
-на Device до отдельного продуктового решения — и не является архитектурным утверждением о
-недопустимости per-subnet probing.
+A.007 сам по себе не определяет granularity probing для таких реализаций. Текущие требования
+не предписывают одну точку проверки на Device и не запрещают per-subnet probing; необходимая
+granularity должна быть определена при проектировании актуальной R5.R11 semantics.
 
 **Evidence:** `EV-00210`, `EV-00280`.
 
@@ -2215,7 +2212,9 @@ facility текущего deployment. Он не является current-state o
 - `VPNG-M001-R2.R3.R4` — [`full`]
 - `VPNG-M001-R2.R3.R5` — [`full`]
 - `VPNG-M001-R2.R3.R6` — [`full`]
-- `VPNG-M001-R2.R3.R6.C1` — [`full`]
+
+**Constrained by:**
+- `VPNG-M001-R2.R3.R6.C1`
 
 API
 
@@ -2274,7 +2273,7 @@ Manager явного административного защитного ре�
 confirmed/problem состоянием public protective mode и непрерывно поддерживает gate, пока хотя
 бы один авторизованный source сохраняет запрос защиты.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U004-R5` — [`full`]
 - `VPNG-U004-R5.R1` — [`full`]
 - `VPNG-U004-R5.R2` — [`full`]
@@ -2287,10 +2286,7 @@ control surface; отдельный audit worker с конечной cadence fre
 normal reconciliation, заново подтверждает обычное desired/runtime состояние и сохраняет/
 восстанавливает protective block при неподтвержденном выходе.
 
-**Evidence:** `EV-00030`;
-`tests/integration_protective_mode_manager.py`;
-`tests/integration_protective_mode_runtime.py`;
-`release/0.1.0/qa/release_deployment_qa.py`.
+**Evidence:** `EV-00030`.
 
 API
 
@@ -2552,7 +2548,7 @@ Direct lifecycle Machinery ordinary-side transition. Она материализ
 managed-L3 door между Private network и ordinary host, не принимая ownership
 Private-network service identity/default route или traffic-selection policy соседних Spaces.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U004-R4.R6` — [`full`]
 - `VPNG-M001-R1.R1.R1` — [`full`]
 - `VPNG-M001-R1.R1.R2` — [`full`]
@@ -2697,9 +2693,8 @@ WireGuard multi-peer поведению.
 `WireGuardGroupProbeOwner(profile_id, device_id)` и optional group-endpoint probing ниже
 сохраняются как implemented-history старой Profile-derived group model и требуют remap к
 текущей exact-subnet realization semantics. C.001 не определяет необходимую granularity
-такого probing. Текущий `VPNG-U003-R5.R11.C1` фиксирует принятую на данный момент границу
-scope до отдельного продуктового решения, но не является архитектурным запретом на более
-мелкую network/subnet-specific проверку.
+такого probing; текущие требования не запрещают более мелкую network/subnet-specific
+проверку.
 
 ## [C.002] NetworkPolicyLayoutCalculator
 
@@ -2936,7 +2931,7 @@ Architectural decisions
 
 Технический Driver к managed-domain forwarding state.
 
-**Supports implementation of:**
+**Implements:**
 - `VPNG-U004-R4.R2` — [`full`]
 - `VPNG-U004-R4.R3.R2` — [`full`]
 - `VPNG-U004-R4.R4` — [`full`]
@@ -2970,7 +2965,7 @@ Direct lifecycle Machinery базовой Linux-materialization Private network:
 namespace + loopback. Она не материализует ordinary-side transition и не конфигурирует
 stack-local address/default route.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U004-R4.R6` — [`full`]
 - `VPNG-M001-R1.R1.R1` — [`full`]
 - `VPNG-M001-R1.R1.R2` — [`full`]
@@ -3068,7 +3063,7 @@ Direct lifecycle Machinery Private-network ordinary-side portal realization. Р�
 established `ManagedL3BoundaryLifecycle` и владеет exact stack-local IPv4 identity +
 ordinary-side default routing state на current private-facing endpoint.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U004-R4.R6` — [`full`]
 - `VPNG-M001-R1.R1.R1` — [`full`]
 - `VPNG-M001-R1.R1.R2` — [`full`]
@@ -3110,7 +3105,7 @@ Implementation
 
 Bounded Enforcer dedicated protective-mode containment state Private network.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U004-R5` — [`full`]
 - `VPNG-U004-R5.R2` — [`full`]
 - `VPNG-U004-R5.R3` — [`full`]
@@ -3277,11 +3272,13 @@ Manager изменяемой peer/group realization одного явно упр
 дублирующейся точной подсети и не должна заставлять Profile выбирать или идентифицировать peer.
 Перенесенные group-local peer order и `reserve` membership должны быть адаптированы к
 текущим Device-level peer order / peer `reserve` semantics (`R5.R7` / `R5.R8` / `R5.R9`).
-Optional per-group endpoint probing является implemented-history, но не соответствует текущему
-`VPNG-U003-R5.R11.C1`, который до отдельного решения допускает только одну точку проверки на
-Device. Текущий `VPNG-U003-R5.R6` (не задерживать failover на другой VPN-путь ожиданием
-внутреннего WG recovery) и `VPNG-U003-R5.R10` (замедление повторного перебора) этой
-перенесенной D.002 моделью не закрыты.
+Optional per-group endpoint probing является implemented-history старой group model. Текущий
+`VPNG-U003-R5.R11` требует подтверждать доступность резервируемой подсети, но не предписывает
+granularity probing; возможность использовать или адаптировать этот механизм для
+network/subnet-specific проверки требует отдельного проектирования. Текущий
+`VPNG-U003-R5.R6` (не задерживать failover на другой VPN-путь ожиданием внутреннего WG
+recovery) и `VPNG-U003-R5.R10` (замедление повторного перебора) этой перенесенной D.002
+моделью не закрыты.
 
 **Evidence:** `EV-00050`, `EV-00120`, `EV-00130`, `EV-00150`, `EV-00170`, `EV-00180`, `EV-00200`, `EV-00210`, `EV-00230`, `EV-00240`, `EV-00280`
 
@@ -3415,8 +3412,8 @@ unexpected/incomplete peer set, применяет один полный `wg set
 postcondition. Kernel acceptance EV-00190 подтверждает эту форму не только для transfer одного
 bundle, но и для simultaneous exact split двух independent group bundles между разными peers
 при сохранении permanent peer-probe /32 и неизменного ifindex общего `wg0`. Поэтому lower
-D.003 contribution к `VPNG-U003-R5.R4` / `VPNG-U003-R5.R5` materialized [`full`], а к
-`VPNG-U003-R5.R2` — [`partial`]: Enforcer materializes уже вычисленный полный
+D.003 contribution к `VPNG-U003-R5.R4` / `VPNG-U003-R5.R5` materialized полностью, а к
+`VPNG-U003-R5.R2` — частично: Enforcer materializes уже вычисленный полный
 `peer -> AllowedIPs` state, но не определяет сам, какие дублирующиеся точные подсети образуют
 набор альтернатив. Для selective release managed Device тот же exact Enforcer подтверждает
 probe-only projection без dynamic payload ownership до D.001 stop; EV-00300 проверяет failure
@@ -3433,7 +3430,7 @@ Independent Adapter Device server publication в host-side owned scope. Один
 publication intent здесь materializes as a separate host mapping postcondition; managed-domain
 local admission remains `Private network.NetworkPolicyAdapter` responsibility.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U001-R1.R3.R6.R1` — [`full`]
 - `VPNG-U001-R4.R4.R6.R3` — [`full`]
 - `VPNG-U004-R4.R6` — [`full`]
@@ -3488,10 +3485,6 @@ Manager/supervisor.
 - `VPNG-U001-R5.R1` — [`full`]
 - `VPNG-U001-R5.R1.R1` — [`full`]
 
-**Constrained by:**
-- `VPNG-D001-R1.R1.R8`
-- `VPNG-D001-R1.R1.R8.R3`
-
 API
 
     @converge(∅) — converge complete current peaceful helper contribution or fail.
@@ -3528,13 +3521,14 @@ Manager continuous ownership отдельно включенной authoritative
 выбирает desired aggressive state из принятого intent/current boundary context, периодически
 подтверждает effective postcondition и инициирует recovery или protective escalation.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U001-R5.R2` — [`full`]
 - `VPNG-U001-R5.R2.R2` — [`full`]
 - `VPNG-U001-R5.R2.R3` — [`full`]
 - `VPNG-U001-R5.R2.R3.R2` — [`full`]
 
-**Constrained by:** `VPNG-U001-R5.R2.C1`
+**Constrained by:**
+- `VPNG-U001-R5.R2.C1`
 
 **Evidence:** `EV-00040`.
 
@@ -3569,13 +3563,14 @@ Implementation
 Bounded Enforcer одного composite aggressive postcondition. Он не выбирает continuous policy
 и не является отдельным Manager.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U001-R5.R2` — [`full`]
 - `VPNG-U001-R5.R2.R1` — [`full`]
 - `VPNG-U001-R5.R2.R3` — [`full`]
 - `VPNG-U001-R5.R2.R3.R1` — [`full`]
 
-**Constrained by:** `VPNG-U001-R5.R2.C1`
+**Constrained by:**
+- `VPNG-U001-R5.R2.C1`
 
 **Evidence:** `EV-00040`.
 
