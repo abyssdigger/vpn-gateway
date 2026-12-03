@@ -2100,10 +2100,9 @@ A.007 observation сходится A.004 route-priority state; ordinary/reserve 
 
 **Current-model note:** D.002 dependency semantics после refactor должны относиться к новой
 exact-subnet realization semantics вместо старой Profile-derived recoverable-group model.
-A.007 сам по себе не определяет granularity probing для таких реализаций. Текущий
-`VPNG-U003-R5.R11.C1` фиксирует принятую на данный момент границу scope — одну точку проверки
-на Device до отдельного продуктового решения — и не является архитектурным утверждением о
-недопустимости per-subnet probing.
+A.007 сам по себе не определяет granularity probing для таких реализаций. Текущие требования
+не предписывают одну точку проверки на Device и не запрещают per-subnet probing; необходимая
+granularity должна быть определена при проектировании актуальной R5.R11 semantics.
 
 **Evidence:** `EV-00210`, `EV-00280`.
 
@@ -2697,9 +2696,8 @@ WireGuard multi-peer поведению.
 `WireGuardGroupProbeOwner(profile_id, device_id)` и optional group-endpoint probing ниже
 сохраняются как implemented-history старой Profile-derived group model и требуют remap к
 текущей exact-subnet realization semantics. C.001 не определяет необходимую granularity
-такого probing. Текущий `VPNG-U003-R5.R11.C1` фиксирует принятую на данный момент границу
-scope до отдельного продуктового решения, но не является архитектурным запретом на более
-мелкую network/subnet-specific проверку.
+такого probing; текущие требования не запрещают более мелкую network/subnet-specific
+проверку.
 
 ## [C.002] NetworkPolicyLayoutCalculator
 
@@ -3277,11 +3275,13 @@ Manager изменяемой peer/group realization одного явно упр
 дублирующейся точной подсети и не должна заставлять Profile выбирать или идентифицировать peer.
 Перенесенные group-local peer order и `reserve` membership должны быть адаптированы к
 текущим Device-level peer order / peer `reserve` semantics (`R5.R7` / `R5.R8` / `R5.R9`).
-Optional per-group endpoint probing является implemented-history, но не соответствует текущему
-`VPNG-U003-R5.R11.C1`, который до отдельного решения допускает только одну точку проверки на
-Device. Текущий `VPNG-U003-R5.R6` (не задерживать failover на другой VPN-путь ожиданием
-внутреннего WG recovery) и `VPNG-U003-R5.R10` (замедление повторного перебора) этой
-перенесенной D.002 моделью не закрыты.
+Optional per-group endpoint probing является implemented-history старой group model. Текущий
+`VPNG-U003-R5.R11` требует подтверждать доступность резервируемой подсети, но не предписывает
+granularity probing; возможность использовать или адаптировать этот механизм для
+network/subnet-specific проверки требует отдельного проектирования. Текущий
+`VPNG-U003-R5.R6` (не задерживать failover на другой VPN-путь ожиданием внутреннего WG
+recovery) и `VPNG-U003-R5.R10` (замедление повторного перебора) этой перенесенной D.002
+моделью не закрыты.
 
 **Evidence:** `EV-00050`, `EV-00120`, `EV-00130`, `EV-00150`, `EV-00170`, `EV-00180`, `EV-00200`, `EV-00210`, `EV-00230`, `EV-00240`, `EV-00280`
 
