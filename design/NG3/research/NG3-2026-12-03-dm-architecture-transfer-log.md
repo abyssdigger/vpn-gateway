@@ -1,0 +1,195 @@
+# NG3 DM architecture transfer log
+
+**Status:** working transfer ledger, nonnormative  
+**Date:** 2026-12-03  
+**Source architecture:** `ng3-device-manager-main-integration-20261128@8bc85a5e0abdc457512e15b08b205a0ed7f0c6e4`  
+**Target working branch:** `ng3-dm-refactor-20261202`  
+**Target pre-DM architecture baseline:** `37c0880086d19b4d85bb3c0fe22fedb680bbcd4b`
+
+## Purpose
+
+This ledger records the controlled transfer of architecture changes from the implemented
+Device Manager branch into the current working architecture.
+
+The DM branch is used as a source of already implemented and reviewed architecture changes,
+not as an authority over the current requirement tree. Requirement links copied from the DM
+branch are not retained mechanically. Each transferred architecture responsibility or
+decision must be checked against the current requirements and linked to the current
+Requirement/Constraint IDs.
+
+An item is marked **transferred** only after its target changes are present in the working
+branch. Analysis, mapping or a proposed destination alone does not count as transfer.
+
+Each transfer entry records:
+
+1. the exact source architecture area;
+2. the target architecture area;
+3. what was transferred;
+4. what was deliberately changed, omitted or reinterpreted during transfer;
+5. the current requirement basis used in the target architecture;
+6. the commit that materialized the transfer.
+
+## T-001 — requirement-trace and evidence methodology
+
+**Status:** transferred  
+**Source:** `design/NG3/architecture-ng.md` §§2.9, 2.9.1 in
+`ng3-device-manager-main-integration-20261128@8bc85a5e0abdc457512e15b08b205a0ed7f0c6e4`  
+**Target:** `design/NG3/architecture-ng.md` §§2.9, 2.9.1 in
+`ng3-dm-refactor-20261202`  
+**Target commit:** `1174912a63bb8a3592dc452d2b402565fa538f22`
+
+### Transferred
+
+1. The canonical component-to-requirement relation is only `Implements`.
+   The older forms `Implements / supports` and `Supports implementation of` are no
+   longer treated as canonical requirement edges.
+
+2. `[full]` is explicitly defined as completeness of the **local component
+   responsibility on that edge**, not closure of the Requirement as a whole.
+   A Requirement may therefore remain `open` while one or more component edges are
+   `[full]`.
+
+3. Component-local `Evidence:` is explicitly optional.
+   Its absence does not imply absence of accepted evidence and does not by itself change
+   `full|partial|none`. If the field is present, it contains only registered
+   `EV-xxxxx` identifiers.
+
+### Adaptations
+
+None. This transfer was mechanical and did not change product architecture or requirement
+coverage.
+
+### Requirement basis
+
+No product Requirement/Constraint link is introduced by this methodology transfer.
+
+### Deliberately not included in T-001
+
+The following differences visible nearby in the DM architecture were not treated as
+methodology and were not transferred in this entry:
+
+- product-specific changes in §2.10 coverage;
+- removal or replacement of concrete `Covers:` requirement links;
+- `Runtime service privilege boundary`;
+- any DM, lifecycle or WireGuard component responsibility.
+
+The same commit also removed `design/architecture-model.md` as separate working-branch
+cleanup after the decision not to extract the architecture methodology into a new standalone
+document. That deletion is not a transfer from the DM architecture and is therefore not a
+transfer item in this ledger.
+
+## T-002 — managed Device demand/lifecycle core
+
+**Status:** analyzed, not transferred
+
+### Source areas
+
+- STACK Space additions for managed Device lifecycle ownership;
+- `A.013 ManagedDeviceDemandCalculator`;
+- `A.012 ManagedDeviceManager`;
+- `D.001 ManagedVPNAdapter`;
+- the managed-lifecycle-related delta of `C.004 VPNPathAdapter`;
+- the corresponding `VPN external ends` ownership/API/Artifact/Interaction changes.
+
+All source areas are from
+`ng3-device-manager-main-integration-20261128@8bc85a5e0abdc457512e15b08b205a0ed7f0c6e4`.
+
+### Planned target placement
+
+- STACK:
+  - add `@ManagedDeviceManager`;
+  - place `ManagedDeviceDemandCalculator` under `ManagedDeviceManager` as its pure
+    calculation machinery;
+  - add managed Device lifecycle state and required cross-Space interactions.
+
+- Annex A:
+  - `A.012 ManagedDeviceManager` remains the lifecycle/reclaim owner for explicitly
+    managed Devices;
+  - `A.013 ManagedDeviceDemandCalculator` remains the pure structural demand calculator.
+
+- VPN external ends / Annex D:
+  - add `D.001 ManagedVPNAdapter` as the generic managed-VPN realization boundary;
+  - extend the Space from external-only VPN ownership to explicit external vs managed
+    ownership modes;
+  - add managed VPN base realization and A.012 -> D.001 -> VPNChannel interactions.
+
+- `C.004 VPNPathAdapter`:
+  - preserve independent fresh observation/binding responsibility;
+  - change only the ownership statement that currently assumes all VPN provisioning is
+    external, so that C.004 remains outside provisioning whether the VPN instance is managed
+    externally or by D.001.
+
+### Current requirement mapping identified so far
+
+#### A.013 structural demand
+
+The current natural basis is the path-level redundancy tree:
+
+- `VPNG-U001-R1.R3.R1.R2.R2`;
+- `VPNG-U001-R1.R3.R1.R2.R2.R1`;
+- `VPNG-U001-R1.R3.R1.R2.R2.R2`;
+- `VPNG-U001-R1.R3.R1.R2.R2.R3`;
+- `VPNG-U001-R1.R3.R1.R2.R2.R4`;
+- `VPNG-U001-R1.R3.R1.R2.R2.R5`;
+- `VPNG-U001-R1.R3.R1.R2.R2.R6`;
+- `VPNG-U001-R1.R3.R1.R2.R2.R7`.
+
+These replace the old DM-branch `VPNG-U001-R1.R3.R7.R3*` basis for the structural
+`warm_paths` calculation.
+
+#### A.012 managed lifecycle/reclaim
+
+The current basis is primarily:
+
+- `VPNG-U001-R1.R5`;
+- `VPNG-U001-R1.R5.R1`;
+- `VPNG-U001-R1.R5.R2`;
+- `VPNG-U001-R1.R5.R2.R1`;
+- `VPNG-U001-R1.R5.R3`;
+- `VPNG-U001-R1.R5.R3.R3`;
+- `VPNG-U001-R1.R5.R3.R4`;
+- `VPNG-U001-R1.R5.R3.R5`;
+- `VPNG-U001-R1.R5.R4`;
+- `VPNG-U001-R1.R5.R4.R1`;
+- `VPNG-U001-R1.R5.R4.R2`;
+- `VPNG-U001-R1.R5.R5`.
+
+The old DM requirement IDs under `VPNG-U001-R1.R3.R7*` are not to be copied.
+
+#### D.001 managed VPN realization boundary
+
+The current basis is primarily:
+
+- `VPNG-U001-R1.R5`;
+- `VPNG-U001-R1.R5.R1`;
+- `VPNG-U001-R1.R5.R2`;
+- `VPNG-U001-R1.R5.R2.R1`;
+- `VPNG-U001-R1.R5.R5`;
+- `VPNG-U001-R1.R5.R6`.
+
+VPN-technology-specific WireGuard requirements remain outside this generic transfer until the
+WireGuard architecture is processed separately.
+
+### Required adaptations from the DM architecture
+
+1. Do not carry forward the old `R7*` requirement links.
+2. Do not carry forward Profile-derived WireGuard groups, `peer_order`, group-local peer
+   reserve semantics or the old D.002 semantic model.
+3. Do not make reclaim/set-cover implementation mechanics into product semantics unless the
+   current requirement tree requires them.
+4. Preserve the separation:
+   `A.013 structural demand -> A.012 lifecycle/reclaim -> D.001 VPN realization -> C.004 fresh path binding`.
+5. Keep C.004 independent from VPN provisioning: successful D.001 realization does not by
+   itself prove a current `PathBinding`.
+
+### Open coverage finding before transfer
+
+The current requirement tree contains two different `warm_paths` formulations:
+
+- the newer `VPNG-U001-R1.R3.R1.R2.R2*` branch defines `warm_paths` in VPN paths;
+- `VPNG-U001-R1.R5.R3.R1` still defines it in Devices.
+
+The path-based branch was introduced by the later requirements reconstruction and matches the
+current path-capacity model. Until this duplicate/inconsistent lifecycle-side wording is
+resolved, `VPNG-U001-R1.R5.R3.R1` must not be used mechanically as the basis for A.013.
+
