@@ -2543,8 +2543,10 @@ whole-scope semantics.
 `VPNG-U003-R5.R1` [`full`] и общий local contribution к `VPNG-U003-R5` [`partial`]: полный
 A.007+D.002 probe-owner union, collision-free lower allocation, full-union convergence и
 owner-scoped readiness работают в production alpha. Peer/group
-selection и Profile-evidence semantics принадлежат D.002/A.007 и не являются отсутствующей
-частью обязанности C.001; поэтому они не могут служить основанием для `partial` статуса.
+selection и Profile-evidence semantics принадлежат D.002/A.007 и не входят в локальную
+peer-probe обязанность C.001. Корневой edge `VPNG-U003-R5` остается [`partial`], потому что
+C.001 предоставляет только нижний probe-policy/readiness contribution к более широкому
+WireGuard multi-peer поведению.
 
 **Current-model note:** peer-specific technical owner / owner-scoped readiness остаются
 прямо применимыми к текущему `VPNG-U003-R5.R1`. Реализованные
