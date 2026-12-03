@@ -1137,6 +1137,8 @@ Interactions
 | `@VPNPathAdapter` | observe current concrete endpoint generations | `VPN endpoint inventory` |
 | `VPN external ends.@VPNChannel[].<vpn-interface endpoint>` | presence/replacement/removal changes the freshly observed endpoint set | `VPN endpoint inventory` |
 | `STACK.AvailabilityProbeAgent` | execute one confirmed physical probe attempt | `@ActiveProbeDriver` |
+| `VPN external ends.@WireGuardPeerManager` | подготовить/очистить отдельное owner-scoped предусловие проверки пира | `@NetworkPolicyAdapter` |
+| `VPN external ends.@WireGuardPeerManager` | выполнить одну проверку постоянного /32 конкретного пира через current binding | `@ActiveProbeDriver` |
 | `STACK.AvailabilityProbeAgent` | require confirmed probe execution precondition before invoking the Driver | `probe routing state`, `probe local admission policy`, `VPN endpoint inventory` |
 | `@ActiveProbeDriver` | send/receive probe IP | `@VPN-side IP portal.<IP handoff>` |
 | `@VPN-side IP portal.<IP handoff>` | bidirectional IP handoff | `VPN external ends.@VPNChannel[].<vpn-interface endpoint>` |
@@ -2458,6 +2460,8 @@ lower network-policy domain Private network. Общая physical realization н�
 **Implements:**
 - `VPNG-U001-R1.R1` — [`full`]
 - `VPNG-U001-R1.R3.R6.R2` — [`full`]
+- `VPNG-U003-R5` — [`partial`]
+- `VPNG-U003-R5.R1` — [`full`]
 - `VPNG-U001-R1.R4.R2.R1` — [`full`]
 - `VPNG-U001-R1.R4.R2.R1.R1` — [`full`]
 - `VPNG-U001-R4.R4.R6.R2.R1` — [`full`]
@@ -2509,6 +2513,47 @@ Architectural decisions
 
 10. `Локальное разрешение probe является производным состоянием`
    *`probe local admission policy` не является самостоятельной пользовательской политикой. C.001/C.003 формируют ее как нижнюю часть точного предусловия выполнения проверки доступности, которым владеют A.007/C.008 по требованиям `VPNG-U003-R3.R6*`. Это состояние может разрешать только трафик, необходимый для конкретной попытки проверки и ее ответа, и не может расширять разрешения Profile или Device для полезного трафика.*
+
+11. `Проверка WireGuard-пира имеет отдельного смыслового владельца`
+   *Проверка постоянного внутритуннельного /32 конкретного WireGuard-пира может использовать ту же нижнюю Machinery маршрутизации и локального допуска только при отдельной области владения и точном текущем `PathBinding`. Это состояние служит D.002 для выбора пира, не является свидетельством доступности Profile, не меняет политику Profile и не создает разрешений для полезного трафика.*
+
+12. `Общий physical probe plane не означает общий readiness verdict`
+   *A.007 и D.002 используют один collision-free allocation/physical convergence scope, поэтому lower desired state должен сходиться как полный union всех текущих probe owners и sibling-owner state нельзя считать stale только потому, что конкретный consumer его не запрашивал. Readiness при этом подтверждается отдельно для semantic owner subset из одного fresh physical snapshot. Scoped verification обязана знать полный accepted union: физические объекты другого принятого owner игнорируются как sibling state, физически совпадающий rule может удовлетворять нескольким owners, а неизвестный owned объект вне полного accepted union остается конфликтом и не маскируется как sibling. Generalized R8 добавляет отдельный group-endpoint semantic owner рядом с A.007 Profile owner и WireGuard peer owner; group verdict не наследует peer/Profile verdict даже при совпадении physical target/rule. Таким образом missing/problem одного accepted semantic owner не обязан автоматически запрещать точный sibling attempt, но неприписываемый конфликт общей probe ownership boundary остается fail-closed.*
+
+**Материализация:** lower probe owners теперь различают A.007 `ProbePolicyOwner(profile_id, LogicalPathId)`, peer technical owner `WireGuardPeerProbeOwner(device_id, peer_id)` и stable recoverable-group owner `WireGuardGroupProbeOwner(profile_id, device_id)`. Group owner намеренно не содержит current `peer_id`: peer является изменяемым владельцем группы, а не частью ее semantic identity. Peer и group wrappers используют один `bound_probe_policy.py` projector и потому имеют одинаковый physical route/RPDB/local-admission contract без создания новых `LogicalPathId`. `verify_probe_execution_precondition_scoped(snapshot, full_desired, requested_owners, platform)` материализует owner-scoped readiness из одного fresh snapshot и полного accepted union: missing sibling state не блокирует requested owner, missing requested state блокирует, physical local rule может подтверждать несколько semantic owners, а reserved probe object вне полного union остается global fail-closed stale/conflict. `WireGuardGroupProbeExecutor` требует exact confirmed group context до обращения к общему C.008 ICMP Driver и дополнительно проверяет canonical group identity и внутригрупповую цель. Legacy whole-scope verifier сохранен без изменения semantics.
+
+`probe_plane_desired.py` теперь собирает typed A.007 Profile intents, D.002 peer intents и
+stable recoverable-group intents в один детерминированный C.001 allocation и один полный
+`ProbeNetworkPolicyDesiredState` union. Composition fail-closed проверяет current
+Profile/path membership, exact current `RoutePriorityPathRoute` для D.002 intents и
+уникальность semantic owner до allocation; physical lowering по-прежнему принадлежит одному
+`bound_probe_policy.py`, а не новому projector.
+
+**Evidence:** `EV-00160`, `EV-00170`, `EV-00200`, `EV-00210`, `EV-00280`.
+
+Production alpha materializes эту composition: current managed-WireGuard group memberships
+проецируются только на подтвержденные current Device paths; peer/group owners входят в тот же
+structural probe-local desired и в тот же probe-routing convergence, что A.007 owners.
+Availability cycle проверяет A.007 subset через
+`verify_probe_execution_precondition_scoped(...)`, сохраняя полный union как global
+stale/conflict boundary. Legacy A.007-only direct test/experiment seam сохранен без изменения
+whole-scope semantics.
+
+**Материализация:** C.001 полностью материализует peer-probe lower contribution к
+`VPNG-U003-R5.R1` [`full`] и общий local contribution к `VPNG-U003-R5` [`partial`]: полный
+A.007+D.002 probe-owner union, collision-free lower allocation, full-union convergence и
+owner-scoped readiness работают в production alpha. Peer/group
+selection и Profile-evidence semantics принадлежат D.002/A.007 и не являются отсутствующей
+частью обязанности C.001; поэтому они не могут служить основанием для `partial` статуса.
+
+**Current-model note:** peer-specific technical owner / owner-scoped readiness остаются
+прямо применимыми к текущему `VPNG-U003-R5.R1`. Реализованные
+`WireGuardGroupProbeOwner(profile_id, device_id)` и optional group-endpoint probing ниже
+сохраняются как implemented-history старой Profile-derived group model и требуют remap к
+текущей exact-subnet realization semantics. C.001 не определяет необходимую granularity
+такого probing. Текущий `VPNG-U003-R5.R11.C1` фиксирует принятую на данный момент границу
+scope до отдельного продуктового решения, но не является архитектурным запретом на более
+мелкую network/subnet-specific проверку.
 
 ## [C.002] NetworkPolicyLayoutCalculator
 
@@ -2821,6 +2866,8 @@ remote availability semantics.
 
 **Implements:**
 - `VPNG-U003-R3.R6` — [`full`]
+- `VPNG-U003-R5` — [`partial`]
+- `VPNG-U003-R5.R1` — [`full`]
 - `VPNG-U003-R3.R6.R1` — [`full`]
 - `VPNG-U003-R3.R6.R3` — [`full`]
 - `VPNG-U003-R3.R6.R3.R1` — [`full`]
@@ -2852,6 +2899,15 @@ Architectural decisions
 6. `Portal boundary`
    *Driver отправляет/принимает probe IP через VPN-side IP portal; remote target и VPN endpoint остаются предметностью соседнего VPN external ends / local endpoint inventory, а не становятся child artifacts Driver.*
 
+7. `Повторное использование точного контракта одной проверки`
+   *D.002 вправе использовать этот Driver для peer probe и optional recoverable-group endpoint probe только после materialization отдельного semantic owner/precondition для каждого смысла. Совпадает полный технический контракт: одна exact IPv4 target через один exact current endpoint, bounded attempt и `reply/no_reply/local_error`. Смысл результата как peer health, group end-to-end health или Profile availability определяется upper owner, а не C.008.*
+
+**Материализация:** `LinuxIcmpProbeDriver.execute(IcmpProbePhysicalContext)` принимает только exact current `InterfaceIdentity` и IPv4 target и возвращает тот же bounded `reply/no_reply/local_error` technical result без Profile/path semantic identity. Существующий A.007 `check(ProbeObservationContext)` сохранен как совместимый wrapper и unit-equivalence подтверждает идентичную physical command shape. D.002 сможет вызывать тот же Driver после отдельного C.001 peer-probe precondition; выбор пира и смысл результата в C.008 не перенесены.
+
+**Current-model note:** reusable exact single-attempt contract directly supports peer-specific
+technical checks of current `VPNG-U003-R5.R1`. Упоминание optional recoverable-group endpoint
+probe сохраняется как implemented-history; required network/subnet-specific probe granularity
+не определяется C.008 и остается предметом отдельного product/architecture decision.
 
 ## [C.009] OrdinarySidePortalLifecycle
 
