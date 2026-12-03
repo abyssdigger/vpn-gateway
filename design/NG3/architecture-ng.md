@@ -772,7 +772,7 @@ are materialized by `PROJECT-CONVENTIONS.md` §10. Non-architectural release con
 policy but are not architecture-coverage nodes; the M-class constraints
 classify the operator/maintenance beneficiary of the compatibility lifecycle rather than the
 actor implementing the release rule; runtime observability for `VPNG-D001-R3.R1.R1` belongs to
-A.008 and is [`full`] for Release-1 / 0.1.0: the canonical root `VERSION` value is
+A.008 and is [`full`] for the current Release-1 architecture: the canonical root `VERSION` value is
 published by the supported JSON and compact-text current-status presentations.
 
 **Evidence:** `EV-00010`.
