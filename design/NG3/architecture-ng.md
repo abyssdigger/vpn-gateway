@@ -2168,7 +2168,7 @@ Architectural decisions
 managed capacity, а следующий candidate может быть рассмотрен в том же trigger.
 Промежуточные фазы не снимают зависимости и не останавливают Devices. Alpha использует
 эту композицию при startup и normal reconciliation; прежнее правило referenced managed
-Devices больше не является источником lifecycle demand. Локальная обязанность A.012 по `VPNG-U001-R1.R5.R3`, `VPNG-U001-R1.R3.R1.R2.R2.R3`, `VPNG-U001-R1.R3.R1.R2.R2.R6` и `VPNG-U001-R1.R3.R1.R2.R2.R7`
+Devices больше не является источником lifecycle demand. Локальная обязанность A.012 по `VPNG-U001-R1.R5.R2`, `VPNG-U001-R1.R5.R2.R1`, `VPNG-U001-R1.R5.R3.R3`, `VPNG-U001-R1.R5.R3.R4`, `VPNG-U001-R1.R3.R1.R2.R2.R3`, `VPNG-U001-R1.R3.R1.R2.R2.R6` и `VPNG-U001-R1.R3.R1.R2.R2.R7`
 материализована полностью [`full`]: lifecycle actuation по принятому structural demand,
 shared Device aggregation, dependency-safe release и truthful realization. A.002/A.013/C.004/D.001
 предоставляют собственные входы и нижние операции (EV-00300/EV-00310).
