@@ -1714,6 +1714,7 @@ semantic Device/Profile/binding/policy/availability contracts.
 - `VPNG-U001-R4.R4.R11` — [`none`]
 - `VPNG-U001-R4.R4.R12` — [`partial`]
 - `VPNG-U001-R4.R4.R13` — [`partial`]
+- `VPNG-U001-R4.R4.R14` — [`full`]
 - `VPNG-U001-R4.R4.R6.R2.R1` — [`full`]
 - `VPNG-U001-R4.R4.R6.R2.R5` — [`full`]
 - `VPNG-U001-R4.R4.R6.R3` — [`full`]
@@ -1795,6 +1796,9 @@ Architectural decisions
    *Canonical current surface принимает одно domain-level поле `managed_reclaim = "careful" | "strict"`; отсутствие поля нормализуется в `careful`. Иные значения, типы и локальные Profile/Device overrides отклоняются до network mutation. A.002 выпускает typed normalized value в `CurrentConfig`, снимая это расширение перед frozen Release-1 parser. A.012 потребляет его; A.013 не получает reclaim policy. В реализованной DM-ветке `parse_current_config` нормализует поле в `CurrentConfig.managed_reclaim: ManagedReclaimPolicy` (`CAREFUL` по умолчанию, `STRICT` при opt-in); direct Profile/Device override отвергается даже на disabled placeholders.*
 
    **Refactor gap:** *Текущий `VPNG-U001-R4.R4.R10` задает внешний контракт `device_release_policy = "gentle" | "strict"` с default `gentle`. Старая форма и название `careful` сохраняются как implemented-history; release policy по-прежнему не должна становиться входом A.013 или менять условия включения managed Device.*
+
+13. `Profile-local reserve Device membership`
+   *Элемент `Profile.device_order` задает membership Device в форме `<deviceid>` для обычной роли либо `<deviceid>:reserve` для reserve-роли этого Device в данном Profile. Любой иной membership suffix отклоняется как ошибка конфигурации. После снятия suffix один Device не может повторяться в `device_order` одного Profile. Reserve-роль принадлежит membership `(Profile, Device)`, а не Device глобально; один Device может быть обычным в одном Profile и reserve в другом.*
 
 **Implemented-history materialization:** в исходной DM-ветке `parse_current_config` в
 `design/NG3/code/python/rou/release1_config.py` строго разбирает `managed_vpn`, сохраняет
