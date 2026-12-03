@@ -80,7 +80,7 @@ transfer item in this ledger.
 
 ## T-002 — managed Device demand/lifecycle core
 
-**Status:** in progress — `A.013 ManagedDeviceDemandCalculator` transferred; remaining lifecycle/realization areas pending
+**Status:** in progress — `A.013 ManagedDeviceDemandCalculator` and `A.012 ManagedDeviceManager` transferred; remaining realization/Space integration areas pending
 
 ### Source areas
 
@@ -98,8 +98,12 @@ All source areas are from
 
 - `A.013 ManagedDeviceDemandCalculator` -> target commit
   `7894774347d9b03d007dbbaadb5a69f57ef66597`.
-- The component text was preserved substantially as implemented; only requirement trace,
-  stale materialization references and an explicit refactor-gap note were adapted.
+- `A.012 ManagedDeviceManager` -> target commits
+  `e66ff782328c62eab6366e20988d8664a0b0b47a` and
+  `dd050ddefacfe4fbeee2270413c8d1f9f956c609`.
+- Component architecture text was preserved as implemented; adaptations are limited to
+  current requirement trace/materialization references plus explicit notes for requirement
+  gaps introduced after the implemented DM revision.
 
 ### Planned target placement
 
@@ -151,21 +155,27 @@ policy must not redefine start demand. These replace the old DM-branch
 
 #### A.012 managed lifecycle/reclaim
 
-The current basis is primarily:
+The transferred requirement basis is:
 
 - `VPNG-U001-R1.R5`;
 - `VPNG-U001-R1.R5.R1`;
 - `VPNG-U001-R1.R5.R2`;
 - `VPNG-U001-R1.R5.R2.R1`;
-- `VPNG-U001-R1.R5.R3`;
+- `VPNG-U001-R1.R5.R3` — local A.012 edge is currently [`partial`];
 - `VPNG-U001-R1.R5.R3.R3`;
 - `VPNG-U001-R1.R5.R3.R4`;
 - `VPNG-U001-R1.R5.R4`;
 - `VPNG-U001-R1.R5.R4.R1`;
 - `VPNG-U001-R1.R5.R4.R2`;
-- `VPNG-U001-R1.R5.R5`.
+- `VPNG-U001-R1.R5.R5`;
+- `VPNG-U001-R1.R3.R1.R2.R2.R3`;
+- `VPNG-U001-R1.R3.R1.R2.R2.R6`;
+- `VPNG-U001-R1.R3.R1.R2.R2.R7`.
 
-The old DM requirement IDs under `VPNG-U001-R1.R3.R7*` are not to be copied.
+The old DM requirement IDs under `VPNG-U001-R1.R3.R7*` were replaced by the current
+path-demand and lifecycle trees. The only known A.012 requirement remainder at transfer time
+is the later-added `keep_present` source of lifecycle demand under
+`VPNG-U001-R1.R5.R3`; the implemented DM revision does not consume it.
 
 #### D.001 managed VPN realization boundary
 
@@ -195,6 +205,9 @@ WireGuard architecture is processed separately.
 6. Preserve source decision A.013/9 as implemented-history, but mark its statement that A.002
    rejects an impossible numeric `warm_paths` target as a refactor gap against the current
    requirement model; do not silently rewrite the historical implementation into compliance.
+7. Preserve A.012 reclaim/lifecycle decisions as implemented. Record `VPNG-U001-R1.R5.R3`
+   as [`partial`] because `keep_present` was added to the requirement model after that
+   implementation and is not yet a lifecycle-demand input.
 
 ### Coverage finding resolved before A.013 transfer
 
