@@ -522,8 +522,6 @@ Lower Machinery переиспользуется только при совпа�
 
 ### 2.9.3. Target production-runtime language boundary
 
-**Covers:** `VPNG-D001-R1.R1.R8.R1`, `VPNG-D001-R1.R1.R8.R2`.
-
 Rust является target implementation boundary, а не component role и не источником product
 semantics. Финальная stable production runtime boundary включает configuration normalization,
 lifecycle/runtime state, policy calculation/reconciliation, VPN-path observation и
@@ -2274,7 +2272,7 @@ Manager явного административного защитного ре�
 confirmed/problem состоянием public protective mode и непрерывно поддерживает gate, пока хотя
 бы один авторизованный source сохраняет запрос защиты.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U004-R5` — [`full`]
 - `VPNG-U004-R5.R1` — [`full`]
 - `VPNG-U004-R5.R2` — [`full`]
@@ -2552,7 +2550,7 @@ Direct lifecycle Machinery ordinary-side transition. Она материализ
 managed-L3 door между Private network и ordinary host, не принимая ownership
 Private-network service identity/default route или traffic-selection policy соседних Spaces.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U004-R4.R6` — [`full`]
 - `VPNG-M001-R1.R1.R1` — [`full`]
 - `VPNG-M001-R1.R1.R2` — [`full`]
@@ -2936,7 +2934,7 @@ Architectural decisions
 
 Технический Driver к managed-domain forwarding state.
 
-**Supports implementation of:**
+**Implements:**
 - `VPNG-U004-R4.R2` — [`full`]
 - `VPNG-U004-R4.R3.R2` — [`full`]
 - `VPNG-U004-R4.R4` — [`full`]
@@ -2970,7 +2968,7 @@ Direct lifecycle Machinery базовой Linux-materialization Private network:
 namespace + loopback. Она не материализует ordinary-side transition и не конфигурирует
 stack-local address/default route.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U004-R4.R6` — [`full`]
 - `VPNG-M001-R1.R1.R1` — [`full`]
 - `VPNG-M001-R1.R1.R2` — [`full`]
@@ -3068,7 +3066,7 @@ Direct lifecycle Machinery Private-network ordinary-side portal realization. Р�
 established `ManagedL3BoundaryLifecycle` и владеет exact stack-local IPv4 identity +
 ordinary-side default routing state на current private-facing endpoint.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U004-R4.R6` — [`full`]
 - `VPNG-M001-R1.R1.R1` — [`full`]
 - `VPNG-M001-R1.R1.R2` — [`full`]
@@ -3110,7 +3108,7 @@ Implementation
 
 Bounded Enforcer dedicated protective-mode containment state Private network.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U004-R5` — [`full`]
 - `VPNG-U004-R5.R2` — [`full`]
 - `VPNG-U004-R5.R3` — [`full`]
@@ -3433,7 +3431,7 @@ Independent Adapter Device server publication в host-side owned scope. Один
 publication intent здесь materializes as a separate host mapping postcondition; managed-domain
 local admission remains `Private network.NetworkPolicyAdapter` responsibility.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U001-R1.R3.R6.R1` — [`full`]
 - `VPNG-U001-R4.R4.R6.R3` — [`full`]
 - `VPNG-U004-R4.R6` — [`full`]
@@ -3528,7 +3526,7 @@ Manager continuous ownership отдельно включенной authoritative
 выбирает desired aggressive state из принятого intent/current boundary context, периодически
 подтверждает effective postcondition и инициирует recovery или protective escalation.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U001-R5.R2` — [`full`]
 - `VPNG-U001-R5.R2.R2` — [`full`]
 - `VPNG-U001-R5.R2.R3` — [`full`]
@@ -3569,7 +3567,7 @@ Implementation
 Bounded Enforcer одного composite aggressive postcondition. Он не выбирает continuous policy
 и не является отдельным Manager.
 
-**Implements / supports:**
+**Implements:**
 - `VPNG-U001-R5.R2` — [`full`]
 - `VPNG-U001-R5.R2.R1` — [`full`]
 - `VPNG-U001-R5.R2.R3` — [`full`]
