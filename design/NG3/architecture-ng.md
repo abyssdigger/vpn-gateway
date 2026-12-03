@@ -1045,7 +1045,7 @@ Residents
 3. `@NetworkPolicyAdapter` *Semantic boundary между policy клиентов из STACK и lower realization/convergence внутри Private network.*
     1. `NetworkPolicyLayoutCalculator` *Детерминированно распределяет internal routing/RPDB/metric/nft resources между semantic owner scopes.*
     2. `NetworkPolicyEnforcer` *Достигает и подтверждает переданный Adapter'ом desired lower network-policy state.*
-4. `@VPNPathAdapter` *Boundary fresh observation и verification concrete VPN endpoints уже присутствующих в Private network.*
+4. `@VPNPathAdapter` *Boundary for fresh observation and verification of concrete VPN endpoints in Private network.*
 5. `@ActiveProbeDriver` *Bounded lower execution одного активного probe через заранее подтвержденные probe-policy и endpoint facts.*
 6. `@ForwardingGate` *Самостоятельный verified control корневого IPv4 forwarding barrier.*
     1. `ForwardingGateDriver` *Technical read/mutation boundary к managed-domain forwarding state.*
@@ -1718,7 +1718,7 @@ Architectural decisions
    *Для каждого subject сохраняются только current problem flag и bounded degradation/recovery progress. Unbounded evidence history/replay journal отсутствуют.*
 
 4. `Availability is a priority modifier`
-   *Evidence не создает membership, direction или permission. Problem paths остаются structurally present и перемещаются ниже usable paths в effective order.*
+   *Evidence не создает membership, direction или permission. Problem paths остаются в наборе текущих разрешенных путей и перемещаются ниже usable paths в effective order.*
 
 5. `Sticky current active path is Profile state`
    *Current active path удерживается только для route-level failback semantics. Это не flow/session affinity и не conntrack ownership.*
@@ -1805,7 +1805,7 @@ Architectural decisions
    *Calculator только упорядочивает уже allowed current paths; он не создает/удаляет policy membership.*
 
 2. `Negative adaptation`
-   *Availability problem понижает path относительно usable paths, но сохраняет его structural presence.*
+   *Availability problem понижает path относительно usable paths, но не исключает его из набора текущих разрешенных путей.*
 
 3. `No unnecessary failback`
    *Healthy ordinary active path остается первым после recovery другого path. Reserve active path является explicit exception: более высокий baseline usable path может его preempt.*
