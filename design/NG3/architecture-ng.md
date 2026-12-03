@@ -1737,6 +1737,11 @@ policy.
 - `VPNG-U004-R4` — [`full`]
 - `VPNG-U004-R4.R1` — [`full`]
 - `VPNG-U004-R4.R2` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R7` — [`full`]
+- `VPNG-U001-R1.R5.R2.R1` — [`full`]
+- `VPNG-U001-R1.R5.R4.R1` — [`full`]
+- `VPNG-U003-R5` — [`partial`]
+- `VPNG-U003-R5.R3` — [`full`]
 - `VPNG-M001-R1.R1.R2` — [`full`]
 - `VPNG-M001-R1.R1.R3` — [`full`]
 - `VPNG-M001-R2.R1.R2` — [`full`]
@@ -1750,7 +1755,13 @@ API
 
     <accepted-intent / binding / availability Events> — обновить current semantic inputs.
     <payload projection InfoEvent> — опубликовать текущую подтвержденную semantic projection для observers.
+    <ConfirmedCurrentUse InfoEvent> — current подтвержденное использование ordinary paths по Profile, с exact realization context, либо explicit unknown.
     <reconciliation trigger> — fresh-observe dependent lower domains и при необходимости converge через Adapters.
+
+Implementation
+
+    design/NG3/code/python/rou/accepted_effective_state.py — immutable accepted effective context и read-only admission по exact C.004 intersection и fresh D.001 facts.
+    design/NG3/code/python/rou/alpha_runtime.py — runtime capture/invalidate/publish boundary; only final confirmed effective generation, including post-release recovery.
 
 Architectural decisions
 
@@ -1764,17 +1775,51 @@ Architectural decisions
    *Для каждого subject сохраняются только current problem flag и bounded degradation/recovery progress. Unbounded evidence history/replay journal отсутствуют.*
 
 4. `Availability is a priority modifier`
-   *Evidence не создает membership, direction или permission. Problem paths остаются в наборе текущих разрешенных путей и перемещаются ниже usable paths в effective order.*
+   *Evidence не создает membership, direction или permission. Problem paths остаются structurally present и перемещаются ниже usable paths в effective order.*
 
 5. `Sticky current active path is Profile state`
-   *Current active path удерживается только для route-level failback semantics. Это не flow/session affinity и не conntrack ownership.*
+   *Current active path сохраняет route-level failback semantics. Подтвержденный effective selection также является фактом для A.012 reclaim policy, но не создает structural presence demand и не превращается в flow/session affinity либо conntrack ownership.*
 
 6. `Fresh reconciliation`
    *Manager хранит accepted desired semantics и при audit/event заново наблюдает reality; failed lower command sequence не ставится в durable retry queue и не replay'ится вслепую.*
 
-7. `Binding generation matters`
-   *Logical path связывается с current concrete endpoint generation; same ifname/new ifindex означает новый binding context и инвалидирует зависимые current facts.*
+7. `Поколения привязки и реализации интеграции различаются`
+   *Логический путь связан с текущим поколением конкретного endpoint. То же имя интерфейса при новом ifindex означает новый контекст привязки и делает зависимые факты устаревшими. Для управляемого WireGuard с несколькими пирами дополнительно учитывается поколение подтвержденной `WireGuardPeerRealization`: смена владельца общего префикса меняет фактическую реализацию пути, даже когда `LogicalPathId` и `(ifname, ifindex)` не изменились.*
 
+8. `Готовность управляемого WireGuard не равна привязке`
+   *Подтвержденный `PathBinding` к `wg0` сохраняет идентичность логического пути, но сам по себе не доказывает, что общий префикс полезного трафика назначен пригодному пиру. До подтвержденной `WireGuardPeerRealization` такой путь не считается готовым для зависимой материализации полезного трафика. Пиры не становятся синтетическими `LogicalPathId`.*
+
+9. `Политика полезного трафика не создает потребность в VPN`
+   *A.004 сохраняет structural membership и зависимое состояние полезного трафика, необходимое в том числе для безопасного снятия Device, но наличие пакетов и availability outcome не создают и не продлевают managed Device presence demand. Availability по-прежнему только переупорядочивает уже существующие пути. Managed presence определяется отдельной конфигурационно заданной warm-проекцией.*
+
+10. `Подтвержденное текущее использование для reclaim`
+   *A.004 передает A.012 per-Profile факт текущего использования exact ordinary path: enabled Profile, logical path, C.004 binding с exact InterfaceIdentity, подтвержденное базовое поколение D.001 и, где необходимо, актуальный D.002 realization context. Источник — фактически подтвержденная effective policy после применимых C.001/A.007/D.002 verification boundaries, не tentative desired last_profiles/last_bindings, packet counters, idle или отдельный availability verdict. Для outbound это фактически выбранный effective ordinary path (включая материализованный fallback при всех problem paths), для разрешенного single-path inbound/bidirectional — его подтвержденный единственный ordinary path. Наличие лишь standby eligibility не доказывает use. Для каждого relevant Profile отличать подтвержденное отсутствие use от unknown/stale; затронутая partial policy transition, failure, смена binding/base/group generation инвалидирует зависимые факты до свежего подтверждения. Строгое освобождение по явной пользовательской policy не является availability-driven failback; R3.R8 сохраняет смысл для остающихся допустимыми paths. Локальный current-use contribution для `VPNG-U001-R1.R5.R2.R1` и `VPNG-U001-R1.R5.R4.R1` материализован полностью: pure `project_confirmed_current_use` в `rou/confirmed_current_use.py` принимает от вызывающего один уже подтвержденный effective-policy generation, проверяет его cross-links и выпускает per-Profile `CONFIRMED`, `NONE` или `UNKNOWN` с exact ordinary path/realization context при `CONFIRMED`. Для выбранного managed WireGuard проверяется D.001 и полный current Device-wide набор D.002 group owners, в том числе для выбранного reserve path до вывода `NONE`. Проектор сам не доказывает свежесть принятого generation, не наблюдает Linux и не выполняет policy/lifecycle mutation; tentative desired-building поля по-прежнему не являются подтвержденным контрактом. В alpha runtime материализованы admission/invalidation отдельного immutable effective snapshot и pre-reclaim read-only проекция; в принятой реализации #41 ее факты потребляются активным контуром A.012; точная приемка зафиксирована в EV-00310.*
+
+**Материализация:** По `VPNG-U003-R5` / `VPNG-U003-R5.R3` A.004 материализует собственную
+lower-dependency обязанность: он получает уже current A.007 availability projection после
+D.002-generation synchronization и сходится только по этой projection; peer остается внутренней
+деталью managed WireGuard Device и не становится отдельным `LogicalPathId`. По
+`VPNG-U001-R1.R3.R1.R2.R2.R7` локальная обязанность A.004 материализована полностью [`full`]:
+Manager сохраняет structural membership и зависимое payload state для безопасного dependency
+release; packet activity/availability не создают presence demand. Отдельная конфигурационная проекция требуемого присутствия Devices
+принадлежит A.013 и используется в normal lifecycle A.012. A.004 поставляет отдельные
+подтвержденные факты current-use для reclaim и не владеет structural demand (EV-00300/EV-00310).
+
+По `VPNG-U001-R1.R5.R2.R1` и `VPNG-U001-R1.R5.R4.R1` локальный вклад A.004 [`full`]:
+pure confirmed-current-use projector дополнен runtime admission. В начале normal trigger
+`AlphaPreparedPolicy` захватывает previous accepted snapshot и инвалидирует current admission.
+После bounded presence convergence, до normal eligibility-filtered policy, read-only observation
+получает полную C.004 проекцию без commit binding state; для A.004 допускается только exact
+intersection accepted/fresh PathBinding. D.001 non-mutating confirmation и D.002 realization
+из захваченного accepted snapshot проверяются через существующий pure projector. Ошибка
+или partial transition не создает новый admitted snapshot; следующий trigger без полного
+подтверждения получает UNKNOWN. Новый snapshot публикуется только после final confirmed
+payload/priority/D.002 result, в том числе после bounded exact reclaim/F2 recovery.
+Exact step-1 pure source `eeb8e4dc44aa2577a098c5d9d5d6c485011720c1` прошел NG3 Python
+run `46076998937` (984 unit tests, 25 jobs PASS) и независимую приемку pure projection/trace.
+Runtime evidence boundary теперь потребляется единым normal reclaim контуром #41; snapshot A.004 сам не разрешает retirement. Интеграционные проверки базовой реализации прошли, независимая терминальная приемка #41 завершена (EV-00310). Старое review #48 принимало более широкую R7.R4/R1/R2 формулировку; в текущем requirement tree этот A.004 current-use contribution трассируется только к `VPNG-U001-R1.R5.R2.R1` и `VPNG-U001-R1.R5.R4.R1`. Strict-policy использование current-use как предпочтения между равноценными вариантами остается implemented detail и не заявляется как coverage `VPNG-U001-R1.R5.R4.R2`.
+
+**Evidence:** `EV-00280`, `EV-00310`.
 
 ## [A.005] PayloadPolicyCalculator
 
