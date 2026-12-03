@@ -80,7 +80,7 @@ transfer item in this ledger.
 
 ## T-002 — managed Device demand/lifecycle core
 
-**Status:** in progress — source→target audit found dependent integration still missing in `A.001`; `A.004`, `A.007`, `C.001`, `C.008` and `A.008` now transferred
+**Status:** transferred
 
 ### Source areas
 
@@ -121,6 +121,9 @@ All source areas are from
   `c4a3c53be49c30ec0fe7e059c7355a2490772f8c`.
 - `A.008 RuntimeStatusAgent` managed lifecycle / D.002 status integration -> target commit
   `2af45849e0dbf28c7774195a15983c85a3ffd32a`.
+- `A.001 ProductLifecycleControl` normal reconciliation / guarded retirement / F2
+  reconvergence composition -> target commit
+  `3d6151a4376c9464c7d855bb30e71007b72939d4`.
 - Component architecture text was preserved as implemented; adaptations are limited to
   current requirement trace/materialization references plus explicit notes for requirement
   gaps introduced after the implemented DM revision.
@@ -143,13 +146,11 @@ component/Space placement alone as complete.
 - The final integration was materialized by
   `00ccd3d3611cc4eb0dddddabeb641e4ab2cd0a3f`.
 
-### Remaining T-002 audit findings
+### T-002 audit completion
 
-The following source DM integration areas remain to be transferred before T-002 may be closed
-again:
-
-- `A.001 ProductLifecycleControl` — implemented normal reconciliation / dependency-drain /
-  post-retirement fresh reconvergence composition.
+The follow-up source→target audit is complete. The initially missed dependent integration in
+A.004, A.007, C.001, C.008, A.008 and A.001 has been transferred and recorded above. No
+additional T-002 architecture delta is currently identified.
 
 ### Current requirement mapping identified so far
 
@@ -213,6 +214,19 @@ authorization.
 The source D.002 status shape used Profile-derived group owners. That shape is retained only as
 implemented-history: after D.002 refactor the same status boundary must describe the current
 exact-subnet realization model without making the old groups part of current product semantics.
+
+#### A.001 lifecycle reconciliation composition
+
+A.001 remains a procedural coordinator rather than a lifecycle/reclaim policy owner. The
+transferred runtime composition orders managed presence/release-plan preparation, normal
+binding/payload/probe convergence, D.002/A.007 confirmation, guarded exact retirement and
+mandatory fresh nonrecursive F2 reconvergence after lower-state mutation. Startup, periodic
+audit and protective-mode normal-release use the same normal reconciliation boundary.
+
+The source wording's old D.002 peer/group terminology is treated as implementation history;
+after D.002 refactor the orchestration point binds to the current realization model without
+defining its internal exact-subnet structure. Evidence: `EV-00000`, `EV-00240`,
+`EV-00300`, `EV-00310`.
 
 #### A.013 structural demand
 
@@ -367,6 +381,10 @@ itself infer alternatives from duplicate exact subnets.
 15. Preserve A.008 truthful managed lifecycle and D.002 realization status composition.
     Keep current M001 status coverage; remap old group-owner status payload to the future
     exact-subnet realization shape rather than reviving Profile-derived groups.
+16. Preserve A.001 as procedural orchestration only. Restore the implemented normal
+    reconciliation / guarded retirement / F2 recovery order, but keep structural demand and
+    release authorization owned by A.013/A.012 and keep D.002 realization structure outside
+    A.001.
 
 ### Explicitly outside T-002
 
