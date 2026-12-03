@@ -3038,6 +3038,59 @@ force до A.004 priority convergence. Если generation меняется за
 несовпадения перенесенной group-модели с текущим `VPNG-U003-R5*` перечислены как refactor
 gaps выше.
 
+
+## [D.003] WireGuardPeerOwnershipEnforcer
+
+Direct Enforcer одного полного требуемого `AllowedIPs` state для текущей базовой реализации
+управляемого WireGuard. Он не выбирает peer/group owners, не планирует проверки и не владеет
+generation смысловой realization.
+
+**Implements:**
+- `VPNG-U003-R5` — [`partial`]
+- `VPNG-U003-R5.R2` — [`partial`]
+- `VPNG-U003-R5.R3` — [`full`]
+- `VPNG-U003-R5.R4` — [`full`]
+- `VPNG-U003-R5.R5` — [`full`]
+
+**Evidence:** `EV-00050`, `EV-00100`, `EV-00190`, `EV-00300`
+
+API
+
+    @converge(desired) — заново наблюдать точные AllowedIPs текущих пиров, при необходимости применить полное требуемое состояние, затем повторить наблюдение и вернуть SUCCESS только при точном совпадении с требуемым состоянием.
+
+Architectural decisions
+
+1. `Применяется полное требуемое состояние`
+   *Вызывающий компонент передает полный peer -> AllowedIPs projection для всех managed peers. Permanent peer-probe /32 сохраняются; mutable payload bundles могут одновременно принадлежать разным peers, причем каждый effective mutable prefix присутствует ровно у требуемого owner либо отсутствует у всех в no-owner state. Последовательные операции добавления/удаления отдельных групп не являются смысловым API.*
+
+2. `Успех определяется свежим подтверждением`
+   *Код завершения `wg set` не является подтверждением. Ошибка наблюдения, отсутствие пира, неоднозначное состояние или несовпадение после применения дают failure/unconfirmed.*
+
+3. `Переключение group ownership не переписывает базовую конфигурацию`
+   *Обычный перенос одной или нескольких групп не переписывает базовую конфигурацию D.001 и не требует перезапуска `wg0`. Полный перезапуск базовой реализации уничтожает изменяемое ownership state и требует нового цикла D.002.*
+
+4. `В Enforcer нет скрытой политики выбора`
+   *D.003 не знает baseline order, ordinary/reserve roles, group endpoints, hysteresis, смысл Profile или историю availability. Его задача ограничена достижением exact lower postcondition одного вызова.*
+
+5. `Наблюдение не превращается в заявление об атомарности`
+   *Архитектурная гарантия строится на fresh-confirmed exact postcondition, а не на предположении, что `wg set` является универсально неделимой транзакцией. Неопределенное/частично примененное состояние не является подтвержденной D.002 realization.*
+
+**Материализация:** `wireguard_peer_ownership.py` принимает arbitrary complete
+per-peer `allowed_ips` tuples, fresh-проверяет D.001-owned interface identity, не принимает
+unexpected/incomplete peer set, применяет один полный `wg set` state и fresh-confirm exact
+postcondition. Kernel acceptance EV-00190 подтверждает эту форму не только для transfer одного
+bundle, но и для simultaneous exact split двух independent group bundles между разными peers
+при сохранении permanent peer-probe /32 и неизменного ifindex общего `wg0`. Поэтому lower
+D.003 contribution к `VPNG-U003-R5.R4` / `VPNG-U003-R5.R5` materialized [`full`], а к
+`VPNG-U003-R5.R2` — [`partial`]: Enforcer materializes уже вычисленный полный
+`peer -> AllowedIPs` state, но не определяет сам, какие дублирующиеся точные подсети образуют
+набор альтернатив. Для selective release managed Device тот же exact Enforcer подтверждает
+probe-only projection без dynamic payload ownership до D.001 stop; EV-00300 проверяет failure
+gate и фактические AllowedIPs перед удалением. Exact removal/confirmation dynamic payload
+ownership при сохранении permanent probe /32 остается нижней lifecycle-механикой; reserve
+demand и итоговую готовность к release определяют верхние компоненты. Использование нижней
+границы подтверждено EV-00300/EV-00310.
+
 # Annex E. VPN-GATE-managed host state components
 
 ## [E.001] HostPublicationAdapter
