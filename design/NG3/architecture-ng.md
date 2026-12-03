@@ -2069,6 +2069,148 @@ Implementation
     design/NG3/code/python/rou/alpha_runtime.py — Release-1 composition, normal-state serialization and A.011 lifecycle wiring.
 
 
+
+## [A.012] ManagedDeviceManager
+
+Manager текущей базовой VPN-реализации только для Devices, которым пользователь явно
+передал управление VPN-GATE. Он принимает вычисленную конфигурационную потребность в присутствии управляемых Devices,
+отдельную reclaim policy и подтвержденные факты текущей реализации/use, определяет допустимое
+удержание/освобождение, вызывает D.001 и публикует подтвержденное поколение базовой реализации. Внешне управляемые Devices в его предметную область не входят.
+
+**Implements:**
+- `VPNG-U001-R1.R5` — [`full`]
+- `VPNG-U001-R1.R5.R1` — [`full`]
+- `VPNG-U001-R1.R5.R2` — [`full`]
+- `VPNG-U001-R1.R5.R2.R1` — [`full`]
+- `VPNG-U001-R1.R5.R3` — [`partial`]
+- `VPNG-U001-R1.R5.R3.R3` — [`full`]
+- `VPNG-U001-R1.R5.R3.R4` — [`full`]
+- `VPNG-U001-R1.R5.R4` — [`full`]
+- `VPNG-U001-R1.R5.R4.R1` — [`full`]
+- `VPNG-U001-R1.R5.R4.R2` — [`full`]
+- `VPNG-U001-R1.R5.R5` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R3` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R6` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R7` — [`full`]
+
+**Partial remainder for `VPNG-U001-R1.R5.R3`:** позднее добавленная конфигурационная потребность `keep_present` еще не является входом lifecycle demand A.012 и не материализована в перенесенном решении.
+
+API
+
+    <нормализованное намерение управления / structural demand / normalized reclaim policy / ConfirmedCurrentUse / подтверждение снятия зависимостей> — заменить текущий требуемый контекст.
+    @project_reclaim(...) — pure deterministic projection допустимого набора present survivors и exact retirement candidates по fresh structural contribution matrix, confirmed generations/use и обязательным non-GC dependencies; без actuation.
+    <ManagedDeviceReclaimProjection InfoEvent> — независимые survivor/retirement facts/reasons, включая unknown/unconfirmed, без подмены structural demand.
+    <reconciliation trigger> — заново наблюдать фактическое состояние и при необходимости привести его к требуемому через D.001.
+    <ManagedDeviceRealization InfoEvent> — публиковать подтвержденное отсутствие/наличие с поколением либо problem.
+
+Implementation
+
+    design/NG3/code/python/rou/managed_device_manager.py — current-only Manager базового присутствия явно управляемых Devices; отделяет desired/confirmed generation, удерживает удаление базовой реализации до явного подтверждения снятых зависимостей и сохраняет ownership удаленного из конфигурации Device до confirmed absent.
+    design/NG3/code/python/rou/managed_reclaim_projection.py — pure A.012 reclaim projection over caller-admitted structural/use/realization facts; exact survivor/candidate/deferred decisions, no actuation.
+    design/NG3/code/python/rou/managed_reclaim_runtime.py — #41 accepted implementation: immutable plan composition, exact lifecycle demand/eligibility/retention intent, scoped fresh guard and bounded retirement batch. Включен в startup/periodic reconcile; executable evidence и точная терминальная приемка #41 зафиксированы в EV-00310.
+    design/NG3/code/python/rou/accepted_effective_state.py — read-only pre-reclaim evidence: all-interface structural contribution facts, exact non-mutating D.001 confirmation and scoped A.004 use; not a retirement decision.
+    design/NG3/code/python/rou/alpha_runtime.py — current composition: read-only fresh C.004 presence до A.012, fresh normal binding после actuation, reclaim-aware replacement policy, bounded exact retirement and F2 recovery, global teardown при stop и передача current `ManagedDeviceRealization` в A.008.
+
+Architectural decisions
+
+1. `Только явное включение управления`
+   *Manager вообще не создает управляемое состояние для Device без явного нормализованного намерения управления. Внешний Device продолжает появляться только через наблюдение и привязку C.004, как до введения `VPNG-U001-R1.R5`.*
+
+2. `Потребность задается warm-конфигурацией, а не трафиком`
+   *A.012 использует A.013 для вычисления structural warm demand и absent ordinary/reserve candidates по свежему C.004 presence. `warm_paths` считает только ordinary memberships; payload, idle и availability outcome не являются входами structural lifecycle demand. Выбор сохраняемых present managed instances и разрешение на retirement принадлежат отдельной reclaim projection A.012 и не подменяют этот demand.*
+
+3. `Поколение базовой реализации задано явно`
+   *Manager различает желаемое поколение конфигурации и подтвержденное D.001 поколение фактической реализации. Команда запуска или сам факт существования службы не превращаются в подтвержденное поколение.*
+
+4. `Наличие VPN не равно готовности пути`
+   *Успешная реализация D.001 лишь позволяет VPN-endpoint появиться. C.004 независимо заново наблюдает и подтверждает `PathBinding`; для WireGuard по `VPNG-U003-R5` D.002 дополнительно подтверждает реализацию выбранного пира. Manager не подменяет ни одну из этих границ.*
+
+5. `VPN-экземпляр удаляется после зависимостей`
+   *Только после авторизации retirement по reclaim projection либо по явной disable/remove/global stop/safety semantics политика полезного трафика перестает использовать retiring Device, а специфичное для VPN динамическое состояние снимается до подтвержденного удаления базовой реализации D.001. Независимые действия, сужающие доступ, могут идти параллельно, но базовый VPN-экземпляр удаляется последним относительно принадлежащих продукту зависимостей. Само исчезновение structural demand не разрешает retirement.*
+
+6. `Общая остановка продукта сохраняет единственного владельца`
+   *A.001 при общей остановке задает отсутствие потребности во всех управляемых Devices и ожидает подтвержденного A.012 отсутствия до уничтожения Private network. Это не превращает A.001 во второго владельца состояния и не делает A.012 глобальным Manager жизненного цикла.*
+
+7. `Ограниченное восстановление из свежего состояния`
+   *Неудача D.001 публикуется как problem; новую попытку можно выполнить по событию или с конечной периодичностью. Долговечного журнала команд и слепого повторного выполнения нет: каждая попытка начинается с нового наблюдения фактического состояния.*
+
+8. `Правдивое текущее состояние`
+   *A.012 передает A.008 желаемое и подтвержденное поколения, а также problem-state. Для внешне управляемого Device отсутствие состояния A.012 не изображается как результат управляемого жизненного цикла.*
+
+9. `Один Device агрегирует потребность всех Profiles`
+   *Один физический Device учитывается один раз при lifecycle actuation; structural ordinary/reserve demand объединяется по Profiles. Снятие reserve-потребности одним Profile не разрешает физическую остановку, если Device требуется либо защищен ordinary-use в другом Profile. Reclaim survivor selection является shared-aware: per-Profile structural capacity vectors и mandatory obligations объединяются до решения о retirement, а не после независимого выбора минимальных наборов.*
+
+10. `Regular before reserve; reserve before release`
+   *Один reconciliation сначала получает fresh presence, вычисляет ordinary demand через A.013 и converges недостающие ordinary managed Devices через D.001, не снимая уже действующий reserve только из-за промежуточной фазы. После fresh повторного C.004 observation A.013 заново вычисляет regular deficit и окончательный reserve exception. Только этот второй verdict может добавить reserve либо снять его demand. Поэтому startup не будит reserve одновременно с еще не испробованным regular, а recovery не выключает reserve до подтверждения ordinary replacement.*
+
+11. `Независимый отказ кандидата не запрещает reserve fallback`
+   *Problem одного ordinary managed candidate остается диагностикой этого Device и не превращается в глобальный запрет продолжить fresh reconciliation для остальных candidates и reserve exception. Успех каждого D.001 действия по-прежнему требует собственного подтвержденного postcondition.*
+
+12. `Careful reclaim по умолчанию; strict по явному выбору`
+   *После bounded ordinary/reserve convergence и fresh C.004/D.001 observation A.012 отделяет mandatory present support от optional present ordinary candidates. Careful защищает exact current realization, подтвержденно используемую хотя бы одним enabled Profile как ordinary path; ее capacity учитывается при выборе остальных survivors, чтобы не держать одновременно лишний baseline Device. Подтвержденная защита не создает absent-start/restart demand. Unknown/stale use или generation не является разрешением retirement: affected decision откладывается, выполняется fresh re-observation/containment в пределах действующих safety rules, не GC-driven actuation. При подтвержденной возможности освобождения освобождаются ненужные ordinary Devices. Явное disable/remove/global stop и более сильная safety/ownership semantics имеют приоритет. Reserve-only use не защищает instance от снятия reserve demand по `VPNG-U001-R1.R3.R1.R2.R2.R6`; если иной Profile требует/защищает тот же физический Device, снимается только reserve presence demand, а разрешенные Profile memberships остаются под существующей policy.*
+
+13. `Strict reclaim preserves attainable coverage`
+   *Для каждого enabled Profile resolved numeric ordinary target берется из A.013 (включая нормализованное all). Fresh eligible ordinary capacity до retirement включает внешние пути и подтвержденные текущие managed contributions; это structural binding/presence eligibility, не availability verdict. Coverage floor равен min(resolved_ordinary_target, fresh_eligible_capacity_before). Один physical Device дает per-Profile contribution vector; reserve не уменьшает ordinary deficit. Удерживаются обязательные non-GC obligations и достигаемая обычная избыточность. Strict не защищает active-only surplus: каждый успешно согласованный retained ordinary set должен быть single-removal irreducible относительно всех floors/mandatory constraints. Для изолированного Profile применим точный minimum Device count с предпочтением current-use при том же count; для общих Devices — deterministic shared-aware marginal coverage selection и prune, с возможным bounded 2->1 improvement / same-count use preference. Глобальный set-cover optimum и глобальный sticky optimum не обещаются; cap improvement не отменяет обязательный single-removal check. Выбор касается лишь подтвержденно present candidates, не запускает отсутствующие Devices для identity/footprint rebalance.*
+
+14. `Retention observation и retirement authorization предшествуют policy exclusion`
+   *Перед исключением Device из payload/probe policy A.012 должен получить допустимый reclaim verdict с exact retiring identity/generation и survivor context. Retained Device без structural demand подтверждается через D.001 confirm_present без мутации; converge_present не используется для GC protection. При unknown relevant use/presence/generation нельзя предположить removability. После normal replacement policy и D.003 cleanup перед exact D.001 retirement свежо сверяются исходная retirement plan, непропущенные structural observations, coverage floors, mandatory constraints, protection и exact binding/base generations; уже pruned effective policy не становится более слабой исходной емкостью. Drift/неподтвержденный prerequisite отменяет stale retirement. D.001 guard сам проверяет ожидаемую identity/generation непосредственно на своей mutation boundary. После D.003 touch или retirement attempt применяется F2 fresh normal convergence, не рекурсивный release. Эти правила не утверждают атомарность относительно неподдерживаемой root out-of-band mutation.*
+
+15. `Раздельные truthful projections`
+   *A.012 не изображает GC-retained surplus как structural demand или waiting_for_dependencies. Отдельно публикуются accepted survivor intent, exact confirmed realization, confirmed current-use protection, retirement candidate/reason и unknown/problem; A.013 per-Profile target/presence/deficit остается отдельным owner projection. При нескольких равноценных structural covers не утверждается уникальный per-Device structural owner.*
+
+**F1 materialization frontier:** common owned lifecycle, confirmed generation и existing F2 dependency-drain/re-observation ниже уже реализованы. A.002 предоставляет normalized careful/strict policy, A.013 — structural contribution facts, A.004 — pure confirmed-current-use projection, D.001 — exact non-mutating confirmation и exact retirement operations. В A.012 материализована pure `project_reclaim`: принимает полный caller-admitted snapshot enabled Profiles (membership, ordinary target/presence, external capacity, managed contribution rows), managed inventory, exact D.001 observations, mandatory support и A.004 use facts. Сам projector не наблюдает свежесть; проверяет внутренние cross-links и выдает exact survivors, retirement candidates, scoped deferred/reasons и исходные floors. Careful protection учитывается в capacity cover; strict использует exact minimum count/current-use preference в изолированных residual components и deterministic shared selection/prune с bounded same-count use improvement. Не меняет A.013 demand и не выполняет lifecycle mutation. Unit evidence исходного pure-code SHA `8b1afff627f7b66d84bb06daa4a422f7d03ba08b`: run `46086816144`, unit job `140798273844`, 1007 tests OK, включая 23 directed/property reclaim tests. Это evidence только pure projection, не runtime behavior. Pure projection сама по себе не исчерпывает локальные обязанности A.012 по `VPNG-U001-R1.R5.R4` / `VPNG-U001-R1.R5.R4.R1` / `VPNG-U001-R1.R5.R4.R2`. Runtime admission/invalidation и read-only pre-reclaim evidence теперь материализованы отдельно: полный C.004 inventory до normal policy exclusion передается A.013 без eligibility pruning; exact D.001 presence/generation подтверждается через Manager без converge/start/restart, несовпадающие C.004/D.001 facts остаются unresolved. A.004 use берется из exact intersection captured accepted и fresh bindings. В принятой реализации #41 эти факты потребляются единым startup/periodic prepare → replacement → exact retirement → F2 контуром. Runtime call sites материализованы, интеграционное evidence и независимая терминальная приемка #41 зафиксированы в EV-00310. Raw pre-prune A.013 contribution/floor snapshot сохранен; для lifecycle obligations A.012 применяет тот же A.013 project_final к external bindings и exact C.004/D.001-confirmed managed bindings. Эта exact-capacity проекция определяет mandatory reserve, independent eligibility, recovery, pre/post-retirement reserve guard и публикуемый A.013 status. Неподтвержденный одноименный ordinary link не снимает обязательный reserve. Локальные обязанности A.012 по `VPNG-U001-R1.R5.R4` / `VPNG-U001-R1.R5.R4.R1` / `VPNG-U001-R1.R5.R4.R2` материализованы полностью (`full`): selection, admission, replacement, guarded exact retirement, bounded batch и F2. Архитектурное закрытие всех трех требований принято отдельным review #48 (EV-00310). Существующее EV-00300 подтверждает только pre-F1 behavior и неизмененный dependency-drain subcontract, не приемку новых reclaim requirements.
+
+**Evidence:** `EV-00080`, `EV-00090`, `EV-00300`, `EV-00310`.
+
+**Материализация:** `ManagedDeviceManager` принимает явный `desired_device_ids`.
+`converge_managed_device_presence` связывает A.013 с bounded D.001 attempts и fresh
+наблюдением через переданную функцию; failed candidate не считается подтвержденной
+managed capacity, а следующий candidate может быть рассмотрен в том же trigger.
+Промежуточные фазы не снимают зависимости и не останавливают Devices. Alpha использует
+эту композицию при startup и normal reconciliation; прежнее правило referenced managed
+Devices больше не является источником lifecycle demand. Локальная обязанность A.012 по `VPNG-U001-R1.R5.R3`, `VPNG-U001-R1.R3.R1.R2.R2.R3`, `VPNG-U001-R1.R3.R1.R2.R2.R6` и `VPNG-U001-R1.R3.R1.R2.R2.R7`
+материализована полностью [`full`]: lifecycle actuation по принятому structural demand,
+shared Device aggregation, dependency-safe release и truthful realization. A.002/A.013/C.004/D.001
+предоставляют собственные входы и нижние операции (EV-00300/EV-00310).
+
+В уже реализованной части A.012 получает `desired_generation` через D.001 до мутации,
+принимает только совпадающее подтвержденное поколение D.001, переводит ошибки lifecycle в
+problem-state и не вызывает `converge_absent`, пока caller не включил Device в
+`dependency_free_device_ids`. Если управление Device удалено из новой конфигурации после
+прежнего владения, Manager сохраняет этот Device в текущем наборе очистки до подтвержденного
+отсутствия.
+
+Текущая alpha composition вызывает A.012 после создания и проверки Private network/ordinary-side
+portal. Startup и normal reconciliation используют двухфазную последовательность:
+fresh C.004 endpoint observation с tentative projection без commit binding state →
+A.013 ordinary-demand projection → bounded ordinary A.012/D.001 convergence с удержанием
+существующего reserve → fresh C.004 observation → A.013 final reserve-exception
+projection → bounded reserve A.012/D.001 convergence → еще одно fresh C.004 observation и
+обычная binding projection. Каждому managed candidate предоставляется не более одной
+попытки за trigger; ошибка не прерывает попытки независимых candidates. В normal binding принятой реализации #41 принимается точная идентичность управляемого пути по
+structural demand, подтвержденному reclaim survivor либо независимо сохраненному exact
+предыдущему участию deferred path, за исключением retirement candidates; external endpoints
+сохраняют прежний contract.
+
+При selective release normal C.001 payload/probe policy и D.002 reconciliation сначала
+исключают retiring Device. D.003 затем подтверждает отсутствие dynamic payload ownership
+при сохранении permanent peer-probe /32. Перед разрешением D.001 exact retirement свежо сверяются исходный неизменный план,
+точные поколения, затронутые floors, mandatory support и replacement policy/D.003. Отказ
+останавливает дальнейший batch; после ошибки либо изменения нижнего состояния выполняется
+один нерекурсивный F2. Текущая проекция статуса строится отдельно по final accepted generation. Managed lifecycle
+problem публикуется отдельно и не отменяет подтвержденную unrelated policy.
+
+При общей остановке
+A.001 сначала закрывает forwarding и подтвержденно снимает product-owned payload policy и
+return-affinity dependencies, затем передает все управляемые Devices как
+`dependency_free_device_ids`, требует confirmed A.012 absence и только после этого начинает
+обычный teardown Private network. Если dependency release либо A.012 absence не подтверждены,
+teardown Private network не начинается и stop остается failed/unconfirmed. Текущая alpha не
+имеет hot config reload: изменение конфигурации применяется через product restart, поэтому
+тот же stop/start path является текущей materialization restart semantics. Current
+`ManagedDeviceRealization` передается A.008. Kernel integration EV-00090 подтверждает global stop/start порядок; EV-00300 подтверждает
+selective ordinary/reserve lifecycle на production D.001 WireGuard Adapter.
+
 ## [A.013] ManagedDeviceDemandCalculator
 
 Pure Calculator конфигурационно заданной востребованности managed Devices. Он получает
