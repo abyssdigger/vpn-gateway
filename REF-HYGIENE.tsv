@@ -1,3 +1,5 @@
 # scripts: ./ref-hygiene-add-tags.sh ./ref-hygiene-delete-branches.sh
 # format: ADD_TAG<TAB>tag<TAB>target<TAB>annotation
 # format: DEL_BRANCH<TAB>branch
+ADD_TAG	ng3-dm-requirements-architecture-baseline-source	c0b6a43111b10b73ffdb424ff733c607d78064fb	DM requirements and architecture baseline snapshot source
+DEL_BRANCH	ng3-dm-refactor-20261202

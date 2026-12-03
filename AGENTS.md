@@ -463,6 +463,15 @@ Source-tag naming follows the established project style:
 The first line of `REF-HYGIENE.tsv` identifies the helper scripts that consume its operation
 rows. The scripts treat the ledger as read-only input and must never rewrite or prune it.
 
+After a successfully published and verified normal snapshot, authorization to append the
+mandatory `ADD_TAG` and `DEL_BRANCH` rows for that snapshot to `REF-HYGIENE.tsv` is part
+of the snapshot authorization and does not require separate projectholder permission.
+
+This derived authorization applies only to mechanically determined row additions for that
+specific verified snapshot. It does not authorize modifying or deleting existing
+`REF-HYGIENE.tsv` rows, executing ref-hygiene operations, or performing any other
+repository/GitHub mutation.
+
 When the projectholder explicitly requests ref-hygiene reconciliation, compare the ledger with
 the actual GitHub ref state and remove only operations already satisfied by that state. Do not
 infer completion from an old review or from a previous script run.
