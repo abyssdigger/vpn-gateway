@@ -2813,8 +2813,107 @@ Implementation
 
 # Annex D. VPN external ends components
 
-Этот Space содержит только external residents/capability providers. `VPNChannel[]` не является
-компонентом VPN-GATE, поэтому отдельные VPN-GATE component specs в Annex D не требуются.
+## [D.001] ManagedVPNAdapter
+
+Direct Adapter от нормализованного намерения управляемого Device к базовой реализации
+конкретной поддерживаемой VPN-интеграции. Он не выбирает политику Profile, не определяет
+доступность бизнес-сети и не принимает под управление уже существующие внешние VPN-службы.
+
+**Implements:**
+- `VPNG-U001-R1.R5` — [`full`]
+- `VPNG-U001-R1.R5.R1` — [`full`]
+- `VPNG-U001-R1.R5.R2` — [`full`]
+- `VPNG-U001-R1.R5.R2.R1` — [`full`]
+- `VPNG-U001-R1.R5.R5` — [`full`]
+- `VPNG-U001-R1.R5.R6` — [`partial`]
+- `VPNG-U001-R1.R5.R6.R1` — [`full`]
+- `VPNG-U001-R1.R5.R6.R2` — [`partial`]
+
+**Partial remainder for `VPNG-U001-R1.R5.R6` / `VPNG-U001-R1.R5.R6.R2`:** реализованный managed-WireGuard configuration contract требует явно заданный transport `endpoint` для каждого peer и поэтому пока не покрывает server-side/incoming peer без заранее известной удаленной transport endpoint; поддержка такого server/bidirectional режима требует refactor.
+
+API
+
+    @converge_present(desired_base) — заново наблюдать принадлежащую VPN-GATE область, подготовить или обновить конфигурацию и VPN-экземпляр, затем вернуть success только после свежего подтверждения требуемой базовой реализации.
+    @converge_absent(device_id) — остановить и удалить только принадлежащую VPN-GATE реализацию и свежим наблюдением подтвердить ее отсутствие.
+    @desired_generation(device_id, desired_base) — свежо проверить входные secret references и вычислить непрозрачный токен желаемого базового поколения без сетевой мутации.
+    @observe(device_id) — заново наблюдать принадлежащую VPN-GATE базовую реализацию либо доказанное отсутствие/problem, не принимая под управление внешний экземпляр.
+    @confirm_present(device_id, desired_base) — read-only fresh verification exact owned base realization; вернуть confirmed generation + InterfaceIdentity либо unconfirmed/problem без repair/start/stop.
+    @retire_exact(device_id, expected_identity, expected_generation, desired_base) — selective retirement только указанной freshly confirmed реализации после upper dependency authorization; mismatch/unconfirmed не удаляет replacement.
+
+Implementation
+
+    design/NG3/code/python/rou/managed_wireguard_adapter.py — Linux Direct Adapter для базового поколения управляемого WireGuard: безопасное чтение ссылок на секреты, ownership marker, fresh observation, подтвержденные present/absent и перезапуск измененного базового поколения.
+
+Architectural decisions
+
+1. `Только явно переданное владение`
+   *D.001 вызывается только для Device с явно нормализованным намерением управления. Если такого намерения нет, существующие конфигурация и служба администратора остаются внешними, а C.004 продолжает прежнее наблюдение и привязку.*
+
+2. `Завершение определяется подтвержденным результатом`
+   *Успех означает подтвержденное фактическое состояние, а не запись файла, нулевой код завершения команды диспетчера служб или отправку запроса. Желаемое поколение конфигурации и подтвержденное поколение работающего VPN-экземпляра различаются явно.*
+
+3. `Особенности VPN-технологии остаются ниже Adapter`
+   *OpenVPN, WireGuard, L2TP и другие поддерживаемые интеграции могут требовать разных способов подготовки конфигурации, запуска и наблюдения. Совпадение команды systemd не создает самостоятельный универсальный `SystemdDriver`; нижняя граница переиспользуется только при совпадении полного технического контракта.*
+
+4. `Измененная базовая конфигурация образует новое поколение`
+   *Если изменение принадлежащей конфигурации нельзя доказанно применить точной операцией reload конкретной интеграции, D.001 выполняет stop → подтвержденное отсутствие → новую базовую конфигурацию → start → свежее подтверждение. Скрытого состояния продолжения между поколениями нет.*
+
+5. `Базовая конфигурация WireGuard не содержит изменяемого владельца общего префикса`
+   *Для WireGuard под управлением D.002 базовая реализация содержит постоянные идентичности пиров, их транспортные точки и индивидуальные проверочные /32, но не содержит текущего владельца общего префикса полезного трафика. После полного перезапуска базовой реализации владелец сначала отсутствует и выбирается заново по свежему наблюдению.*
+
+6. `Секреты являются входом, а не скрытым хранилищем`
+   *D.001 получает нормализованные абсолютные ссылки на файлы секретов. Непосредственно перед изменением базовой реализации он должен свежим наблюдением подтвердить, что это обычный файл, а не символическая ссылка, что файл принадлежит эффективному UID процесса, который читает секрет, и недоступен группе и остальным пользователям. Значение секрета не возвращается в верхние компоненты и не публикуется. Изменение содержимого по прежней ссылке образует новое желаемое поколение; для сравнения допустим только необратимый криптографический хэш.*
+
+7. `Управляемый WireGuard имеет один источник transport facts`
+   *Точный interface и peer endpoints приходят из `managed_vpn`. D.001 не требует параллельного `expected_interfaces` или `allow_vpn_client`: точное намерение привязки и разрешения транспорта UDP выводятся из того же нормализованного управления. Для внешнего Device прежние поля сохраняют прежний смысл.*
+
+8. `WireGuard не требует отдельной службы для базовой реализации`
+   *Для `kind = "wireguard"` D.001 реализует базовое поколение непосредственно как kernel WireGuard netdevice внутри управляемого network domain. Создание, применение base configuration, наблюдение и удаление интерфейса составляют одну protocol-specific нижнюю границу; отдельный WireGuard systemd unit не является обязательным архитектурным объектом.*
+
+9. `Принадлежность интерфейса проверяется до изменения или удаления`
+   *Созданный D.001 WireGuard-интерфейс получает наблюдаемый `ifalias` ownership marker. Same-name объект без точного marker либо с другим netdevice kind считается конфликтом и не усыновляется/не удаляется. Marker является техническим доказательством происхождения объекта в принятой operating boundary, а не security boundary против root out-of-band mutation.*
+
+10. `Изменение базового поколения безопасно проходит через отсутствие`
+   *Exact present является идемпотентным. При изменении базовой конфигурации подтвержденно принадлежащий интерфейс удаляется, absence свежо подтверждается, затем создается и полностью проверяется новое поколение. Успех команды создания или `wg setconf` сам по себе не является подтверждением результата.*
+
+11. `Диспетчер служб остается свойством конкретной VPN-интеграции`
+   *OpenVPN/OpenConnect/L2TP могут использовать systemd или другой service lifecycle, если это требуется их полным нижним контрактом. Совпадение команды `systemctl` не вводит универсальный `SystemdDriver` и не заставляет WireGuard становиться службой.*
+
+12. `Read-only exact base confirmation для GC retention`
+   *confirm_present повторно проверяет desired secret references и prepared base generation локально, fresh-observes точный ownership/kind/ifname/ifindex, проверяет base configuration и permanent peer-probe /32, затем повторно сверяет identity. Не изменяет сеть и не выводит секреты. Совпадение возвращает exact confirmed generation/identity, отсутствие, mismatch или observation failure — unconfirmed/problem; никакого converge_present repair/start/restart/delete для одного retention verdict. Контракт использует текущую verification machinery D.001, но является отдельной read-only операцией.*
+
+13. `Selective retire bound to expected generation`
+   *Для A.012 selective reclaim D.001 принимает exact expected InterfaceIdentity и confirmed base generation. Непосредственно внутри D.001 ownership/delete guard повторно подтверждается именно эта реализация и действующее поколение; отсутствие или замена не позволяют удалить другой экземпляр, даже с тем же ownership marker. После actuation свежо подтверждается требуемый postcondition; replacement/drift не изображается как подтвержденное отсутствие. Не заявляется атомарная compare-delete вне принятой operating boundary. Broad owner-wide converge_absent остается отдельным explicit/global cleanup contract и не используется вместо exact selective retire.*
+
+**F1 materialization frontier:** D.001 реализует отдельный read-only `confirm_present` и exact generation/identity-bound `retire_exact`. Локальные обязанности D.001 по `VPNG-U001-R1.R5.R2` и `VPNG-U001-R1.R5.R2.R1` материализованы полностью (`full`): exact confirmation и selective retirement. Careful/strict survivor selection, A.004 current-use protection и A.012 reclaim authorization/runtime integration принадлежат другим компонентам. Existing evidence ниже не является F1 acceptance; интеграционная приемка reclaim зафиксирована в EV-00310.
+
+**Evidence:** `EV-00050`, `EV-00060`, `EV-00070`.
+
+**Материализация:** Рабочий `LinuxManagedWireGuardAdapter` реализует выбранную
+WireGuard-границу D.001: перед изменением проверяет файлы секретов, отличает принадлежащий
+интерфейс по устойчивому ownership marker, не усыновляет одноименный внешний объект,
+подтверждает exact base-state свежим наблюдением, сохраняет D.002-owned изменяемые
+`AllowedIPs` при неизменном базовом поколении и выполняет измененное базовое поколение через
+подтвержденное отсутствие старого интерфейса. Порядок пиров не входит в D.001 base generation,
+поскольку является политикой D.002. Для daemon-based VPN нижняя service realization остается
+integration-specific; существующие внешние VPN-службы остаются во внешнем управлении.
+Локальные обязанности D.001 по `VPNG-U001-R1.R5`, `VPNG-U001-R1.R5.R1`, `VPNG-U001-R1.R5.R2` и `VPNG-U001-R1.R5.R5` материализованы полностью [`full`] в принятой
+managed-WireGuard границе: exact owned base realization, fresh confirmation и removal по
+принятому lifecycle demand. Ordinary/reserve selection принадлежит верхним компонентам;
+EV-00300/EV-00310 подтверждают использование нижней границы в lifecycle.
+
+F1 exact confirmation/retirement: `confirm_present` однократно подготавливает desired base,
+дважды свежо проверяет точную принадлежащую реализацию (identity/ownership/kind и base-state)
+и возвращает confirmed generation + `InterfaceIdentity` без network mutation. `retire_exact`
+связывает expected generation и identity с той же prepared base, дважды проверяет реализацию,
+выполняет существующий guarded delete не более одного раза без retry и подтверждает отсутствие
+только по свежему валидированному inventory. Все exact inventory reads проверяют также unrelated
+rows, duplicate names/indices и aliases до выводов об отношении или отсутствии; mismatch,
+неоднозначность, malformed observation и replacement не превращаются в success. Broad cleanup
+остается отдельным контрактом; атомарный compare-delete против произвольной root mutation не
+заявляется. F1 evidence: implementation `846d8893a7191dfcc5e63388e070f6de94dbade8`,
+NG3 Python run `45880822577` (25/25 jobs, 971 unit tests, real WireGuard exact confirm/retire PASS).
+Исторические EV-00050/60/70 не заменяют это F1 evidence.
 
 
 
