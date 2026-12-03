@@ -5,6 +5,84 @@ reviews, experiments or transient implementation details. Requirements, architec
 evidence remain authoritative in their own artifacts.
 
 
+## 2026-11-28 — Managed Device reclaim activated in the verified development candidate
+
+The #41 normal lifecycle uses domain-wide `managed_reclaim = "careful" | "strict"`
+(default careful). It separates structural demand, retained/retiring/deferred decisions and
+exact realization eligibility, preserves mandatory reserve on exact lifecycle capacity,
+and replaces legacy ordinary-GC authorization with dependency-confirmed exact retirement
+and non-recursive F2 recovery. Current operator status and paired EN/RU documentation
+describe this distinction.
+
+The implementation/test baseline passed integrated verification (EV-00310); [independent
+terminal acceptance of #41](https://github.com/abyssdigger/vpn-gateway/issues/41#issuecomment-7239133255) is recorded at `52c2da248269b42ac1be757981a3a8fbfe488dc7`.
+The separate [independent #48 closure review](https://github.com/abyssdigger/vpn-gateway/issues/48#issuecomment-7239178657)
+accepted architecture closure of R7.R4/R1/R2; final #41 documentation reconciliation and
+local component materialization accounting are recorded in EV-00310. No released 0.1.0 capability
+or main publication is implied.
+
+
+## 2026-11-25 — Generalized managed-WireGuard recovery requirement family closed
+
+The complete `VPNG-U001-R1.R3.R8*` family is now accepted as architecture-closed. The
+current implementation supports multiple Profile-derived recoverable groups on one managed
+WireGuard interface, independent group owners, per-peer technical checks, optional group
+end-to-end checks, group-local ordinary stickiness/reserve failback, exact confirmed
+`AllowedIPs` convergence including no-owner state, and ownership-generation invalidation of
+stale Profile availability evidence without requiring a common-interface restart.
+
+Closure rests on the already accepted generalized configuration, D.002/D.003 runtime and
+kernel evidence through `EV-00140`–`EV-00280`. No new WireGuard mechanism is introduced by
+this milestone; it records that the previously implemented and reviewed cross-component R8
+behavior now has no unresolved architecture decision in its current scope.
+
+
+## 2026-11-25 — Managed Device lifecycle requirement branch closed
+
+The explicitly managed Device lifecycle under `VPNG-U001-R1.R3.R7*` now has accepted
+requirement closure. The current configuration contract, A.012 `ManagedDeviceManager` and
+D.001 managed WireGuard Adapter jointly cover explicit management opt-in, preservation of
+externally prepared Devices, structural-demand-driven presence, desired/confirmed generation
+separation, confirmed start/stop/restart behavior, secret-sensitive generation changes and
+dependency-safe teardown.
+
+The closure review found no remaining product or architecture decision inside the R7 scope.
+Packet-triggered activation and idle-time disconnect remain deliberately outside R7.R3 rather
+than hidden unfinished Device-manager work. The existing implementation/evidence in
+`EV-00070`, `EV-00080` and `EV-00090` remains the acceptance basis; no duplicate lifecycle
+implementation was added.
+
+
+## 2026-11-25 — WireGuard ownership changes now invalidate stale Profile availability evidence
+
+Generalized managed-WireGuard recovery now closes the remaining R8.R6 currentness gap. The
+runtime first confirms the complete shared probe plane, then reconciles D.002 group ownership,
+then binds A.007 availability context to the resulting Device-wide ownership generation before
+accepting fresh Profile evidence or converging effective route priority.
+
+The dependency is explicit: ordinary/non-D.002 paths remain independent, an applicable but
+unconfirmed WireGuard ownership realization cannot contribute current remote evidence, and a
+confirmed no-owner state still has a valid generation. Changing ownership behind the same
+`LogicalPathId` and unchanged `wg0` ifindex invalidates previous A.007 confirmation without
+conflating that evidence with A.004 routing stickiness. Runtime evidence is recorded as
+`EV-00280`; unchanged-interface split ownership remains established by `EV-00190`.
+
+
+## 2026-11-25 — Explicitly managed Device base lifecycle materialized
+
+Release-1 runtime now accepts canonical `managed_vpn` intent and composes A.012 over the
+production D.001 WireGuard Adapter. Managed base realization is converged after creation of the
+Private network and before fresh VPN-path observation, is rechecked before normal dependent
+reconciliation, and publishes desired/confirmed generation truth into A.008.
+
+Shutdown now has an explicit ownership order: forwarding is contained, product-owned
+payload/return-affinity dependencies are confirmed removed, A.012 confirms managed Device
+absence, and only then may A.001 destroy the Private network. Failure to prove dependency
+release or managed absence leaves teardown unstarted rather than manufacturing lifecycle
+success. Kernel evidence is recorded as EV-00090. WireGuard peer selection/shared-prefix
+ownership remains the separate R8 D.002/D.003 frontier.
+
+
 ## 2026-11-24 — Release scope gate corrected; full Protective mode materialized
 
 The first 0.1.0 publication-preparation attempt is explicitly failed because it had no prior

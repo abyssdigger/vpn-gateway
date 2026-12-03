@@ -107,6 +107,45 @@ Exact log line punctuation and journald metadata are not configuration semantics
 - `VPNG-M001-R2.R3.R1`
 - `VPNG-M001-R2.R3.R2`
 
+## 1.3. Managed Device reclaim policy
+
+The top-level TOML field `managed_reclaim` selects one domain-wide release policy:
+
+```toml
+managed_reclaim = "careful"
+```
+
+Accepted values are exactly `"careful"` and `"strict"`; omission means `"careful"`.
+This is a release policy for already-present surplus managed ordinary VPN Devices,
+not a Profile-local knob, not a new presence obligation, and not a modification of
+`warm_paths` or its ordinary/reserve calculation.
+
+Careful protects an exact already-present ordinary realization confirmed as currently
+used by at least one enabled Profile. Unknown/stale evidence does not authorize
+retirement. Strict considers the joint contribution of each physical Device to all
+enabled Profiles and preserves for each affected Profile the smaller of its resolved
+ordinary target and fresh pre-release eligible ordinary capacity. Among equally valid
+choices, retaining current use is preferred; it is not an independent obligation in
+strict mode. Successful strict reconciliation is single-removal irreducible, not
+necessarily a globally minimum set.
+
+Neither policy starts or restarts an absent Device for reclaim optimization. Explicit
+disable/remove, product stop, stronger safety obligations and mandatory reserve
+presence remain governed separately. Withdrawal of reserve demand after ordinary
+recovery remains governed by R7.R3.R3 and safe dependency release; ordinary
+membership of the same Device in another Profile must still be considered.
+
+**Implementation state:** normalized configuration, helper/model boundaries and normal
+lifecycle call sites are implemented in the accepted #41 development result; integrated
+baseline verification and exact-candidate independent acceptance are recorded in EV-00310. An unconfirmed managed
+same-name link does not count as lifecycle capacity or withdraw required reserve.
+The canonical semantics do not imply released support.
+
+**Requirements:**
+- `VPNG-U001-R1.R3.R7.R4`;
+- `VPNG-U001-R1.R3.R7.R4.R1`;
+- `VPNG-U001-R1.R3.R7.R4.R2`.
+
 # 2. Current human-facing representation
 
 The human-facing surface uses TOML root policy plus named Device/Profile tables. The optional
@@ -581,6 +620,209 @@ Consequences:
 - `VPNG-U001-R1.R3.R4.R3.R1`
 - `VPNG-U003-R3.R1.R1`
 
+## 4.3. Явно управляемый VPN
+
+Этот раздел задает каноническое пользовательское представление для Device, подготовку и
+жизненный цикл VPN которого пользователь явно передает VPN-GATE. Отсутствие таблицы
+`managed_vpn` сохраняет прежний контракт внешне подготовленного Device.
+
+Наличие таблицы является самим явным включением управления; отдельный логический флаг для этого
+не вводится.
+
+Для текущего принятого WireGuard-варианта:
+
+```toml
+[device.wg-main]
+enabled = true
+use_outbound_nat = true
+
+[device.wg-main.managed_vpn]
+kind = "wireguard"
+interface = "wg0"
+address = "10.200.0.1/32"
+private_key_file = "/etc/vpn-gate/secrets/wg-main.key"
+
+[[device.wg-main.managed_vpn.peers]]
+id = "edge-a"
+public_key = "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA="
+endpoint = "198.51.100.10:51820"
+probe_target = "10.201.0.1"
+
+[[device.wg-main.managed_vpn.peers]]
+id = "edge-b"
+public_key = "ISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0A="
+endpoint = "198.51.100.11:51820"
+probe_target = "10.201.0.2"
+preshared_key_file = "/etc/vpn-gate/secrets/wg-main-edge-b.psk"
+```
+
+Допустимое текущее значение `kind` — только `"wireguard"`. Другие VPN-интеграции должны
+получить собственное предметное рассмотрение до появления новых значений.
+
+### Источник истины для интерфейса
+
+Для управляемого Device поле `expected_interfaces` не задается. Точный интерфейс выводится
+из `managed_vpn.interface` как единственное условие выбора интерфейса с квотой 1.
+
+Одновременное задание `managed_vpn` и `expected_interfaces` является ошибкой
+конфигурации: одно и то же намерение не должно иметь два пользовательских источника истины.
+
+`interface` должен быть допустимым точным именем Linux-интерфейса. В текущем WireGuard
+контракте управляемый Device создает ровно один такой интерфейс.
+
+### Базовая конфигурация WireGuard
+
+Обязательные поля `managed_vpn`:
+
+- `kind = "wireguard"`;
+- `interface`;
+- `address` — один канонический адрес IPv4 с длиной префикса;
+- `private_key_file` — абсолютный путь к файлу закрытого ключа;
+- непустой упорядоченный массив `peers`.
+
+При необходимости может быть задан `listen_port` в диапазоне `1..65535`. Его отсутствие означает,
+что конкретная WireGuard-реализация может выбрать локальный порт сама; это не меняет порядок
+или идентичность пиров.
+
+Каждый элемент `peers` обязан содержать:
+
+- `id` — устойчивый непрозрачный идентификатор по обычной грамматике идентификаторов проекта;
+- `public_key` — публичный ключ WireGuard;
+- `endpoint` — точная транспортная точка IPv4 с UDP-портом;
+- `probe_target` — точный IPv4-адрес, постоянно принадлежащий только этому пиру внутри
+  туннеля.
+
+Необязательное `preshared_key_file` является ссылкой на дополнительный секрет этого пира.
+
+Порядок элементов `peers` является административным порядком предпочтения. Отдельное поле
+приоритета не вводится. `id`, `public_key` и `probe_target` должны быть уникальны внутри
+Device.
+
+`probe_target` нормализуется в постоянный `/32` соответствующего пира. Он является
+технической целью выбора WireGuard-пира и не заменяет `availability_check` Profile.
+
+### Recoverable groups выводятся из Profile membership
+
+Для generalized `VPNG-U001-R1.R3.R8` отдельная пользовательская сущность с повторным списком
+payload-префиксов не вводится. Для каждого enabled Profile, использующего enabled managed
+WireGuard Device, создается recoverable group identity:
+
+```text
+(profile_id, device_id)
+```
+
+Ее payload bundle — ровно `Profile.destinations`. Поэтому несколько destinations одного
+Profile переключаются как одна группа, а разные Profiles на одном `wg0` могут одновременно
+принадлежать разным peers. Если наборы сетей должны переключаться независимо, они выражаются
+разными Profiles; отдельное cross-Profile group coupling не вводится без нового требования.
+
+Overlap не получает второй набор правил: уже каноническая Profile semantics запрещает один и
+тот же exact prefix в двух enabled Profiles и допускает different-length overlap только через
+deterministic most-specific classification. Для derived WireGuard groups это одновременно
+дает однозначный effective ownership: более специфичный `AllowedIPs` bundle имеет тот же
+most-specific смысл; дополнительная неоднозначная group-prefix декларация отсутствует.
+
+По умолчанию все peers из `managed_vpn.peers` являются разрешенными кандидатами группы в
+порядке их объявления и имеют ordinary role. Profile может уточнить policy конкретного
+Device membership:
+
+```toml
+[profile.corp]
+enabled = true
+direction = "outbound"
+destinations = ["10.20.0.0/16", "10.30.0.0/16"]
+device_order = ["wg-main", "oc-backup:reserve"]
+
+[profile.corp.device_membership.wg-main]
+peer_order = ["edge-a", "edge-b:reserve"]
+```
+
+`device_membership.wg-main` не создает membership и допустим только если `wg-main` уже
+ровно один раз присутствует в `device_order`. `peer_order` допустим только для explicitly
+managed WireGuard Device, является непустым ordered subset его peer IDs, не допускает
+повторения одного peer и использует тот же канонический suffix `:reserve`. Omitted peers не
+являются кандидатами этой группы. Отсутствие таблицы сохраняет default all-peer ordinary
+policy. Unknown membership fields/suffixes являются config error; таблица не является generic
+option bag.
+
+Optional Profile availability description одновременно является group end-to-end description
+для этого managed WireGuard membership только если она resolves в поддерживаемый ICMP target,
+лежащий внутри `Profile.destinations` и не совпадающий ни с одним permanent peer
+`probe_target`. Это переиспользование description не сливает A.007 и D.002 evidence:
+semantic owners/verdicts остаются раздельными. Если условие не выполнено, group endpoint
+отсутствует, но peer-failure recovery остается действующим.
+
+Каждый peer `probe_target` остается зарезервированным техническим адресом конкретного пира.
+Он может находиться внутри более широкого payload-префикса, включая `0.0.0.0/0`: постоянный
+`/32` намеренно остается более специфичным `AllowedIPs` и используется для peer health.
+Базовая конфигурация WireGuard содержит только эти permanent `/32`; payload prefixes
+появляются в `AllowedIPs` только через подтвержденную D.002 group ownership projection.
+
+Текущий `parse_current_config` принимает `device_membership.*.peer_order` и публикует
+typed `CurrentConfig.wireguard_groups` с derived prefixes, peer memberships и qualifying
+group availability description. D.002 потребляет эти typed groups напрямую; прежний
+`ManagedWireGuardConfig.shared_prefixes` one-group bridge удален. Prefix bundle имеет один
+user-facing source of truth — `Profile.destinations`.
+
+### Транспортные разрешения не дублируются
+
+Для управляемого WireGuard поле `allow_vpn_client` не задается. Требуемые разрешения UDP к
+транспортным точкам из `managed_vpn.peers` выводятся автоматически.
+
+Одновременное задание `managed_vpn.kind = "wireguard"` и `allow_vpn_client` является
+ошибкой конфигурации. Это сохраняет один источник истины для транспортных точек WireGuard.
+
+Остальные политики Device — `use_outbound_nat`, `firewall`, `availability_check` и
+применимые публикационные намерения — сохраняют свой существующий смысл и не становятся
+частью управления жизненным циклом VPN.
+
+### Секреты
+
+Основной TOML содержит только ссылки на секреты. Закрытый ключ WireGuard и необязательные
+предварительно согласованные ключи пиров не записываются непосредственно в основной TOML и
+не должны появляться в отчете о состоянии, диагностике или журналах.
+
+`private_key_file` и `preshared_key_file` являются абсолютными путями. Перед применением
+управляемой конфигурации нижняя интеграция должна свежим наблюдением подтвердить, что
+ссылка ведет на обычный файл, принадлежащий эффективному UID процесса, который читает секрет, и что у
+группы и остальных пользователей нет прав доступа к этому файлу. Символическая ссылка не
+считается допустимым файлом секрета.
+
+Содержимое файла читается только при формировании требуемого поколения базовой
+VPN-реализации. Изменение содержимого по той же ссылке считается изменением желаемого
+поколения. Для сравнения поколений допустимо хранить только необратимый криптографический хэш, а не
+значение секрета.
+
+Отсутствующий или небезопасный файл секрета переводит управляемый Device в состояние `problem` и должен
+быть обнаружен до изменения принадлежащего VPN-экземпляра.
+
+### Сохранение externally managed Device mode
+
+Отсутствие `managed_vpn` сохраняет явно внешний lifecycle/ownership Device; это локальный
+integration mode, а не заявление о межверсионной обратной совместимости по `VPNG-M001-R4`.
+Внешний контракт остается каноническим для такого Device:
+
+```toml
+[device.external-wg]
+enabled = true
+expected_interfaces = ["wg0"]
+allow_vpn_client = "udp>198.51.100.10:51820"
+```
+
+Такой Device не имеет `managed_vpn`; VPN-GATE не создает его WireGuard-конфигурацию, не
+запускает и не останавливает его VPN-экземпляр и продолжает только наблюдать уже существующий
+интерфейс по обычному контракту привязки.
+
+**Requirements:**
+- `VPNG-U001-R1.R3.R7`;
+- `VPNG-U001-R1.R3.R7.R1`;
+- `VPNG-U001-R1.R3.R7.R2`;
+- `VPNG-U001-R1.R3.R7.R3`;
+- `VPNG-U001-R1.R3.R8`;
+- `VPNG-U001-R4.R5`;
+- `VPNG-U001-R4.R5.R2`;
+- `VPNG-U001-R4.R5.R4`.
+
 # 5. Profile
 
 An enabled Profile expresses one independent logical routing/payload-policy domain: a user
@@ -782,6 +1024,11 @@ reserve path currently occupies the active position and a more-preferred usable 
 recovered. For ordinary membership, a recovered path returns to its baseline position among
 standby paths but does not preempt a still-usable active path.
 
+For managed Device presence, `:reserve` has an additional and deliberately orthogonal meaning:
+it is excluded from `warm_paths`. A reserve Device may be brought up temporarily only while
+ordinary warm capacity is deficient after ordinary convergence; its presence does not satisfy
+the warm target and therefore cannot suppress continued recovery of ordinary Devices.
+
 Newly appearing runtime endpoints must not arbitrarily reorder surviving already-bound
 endpoints.
 
@@ -792,6 +1039,80 @@ endpoints.
 - `VPNG-U003-R3.R4.R1.R1`
 - `VPNG-U003-R3.R8`
 - `VPNG-U003-R3.R8.R1`
+
+## 5.4 warm_paths
+
+Current canonical Profile surface may select the number of **ordinary** paths that should be
+kept warm independently from payload activity:
+
+```toml
+[profile.corp]
+warm_paths = 2
+```
+
+Accepted values:
+
+```text
+0
+positive integer N
+"all"
+```
+
+Omitted `warm_paths` means `"all"`.
+
+The target counts only enabled ordinary Device memberships. A `:reserve` membership is
+explicitly excluded from warm capacity and from current warm satisfaction. Therefore:
+
+```text
+warm_paths = N
+regular_present = R
+
+regular_deficit = max(0, N - R)
+```
+
+For `"all"`, N is the sum of configured path capacity of all enabled ordinary memberships.
+A finite N larger than that configured ordinary capacity is a configuration error even when
+reserve capacity exists: reserve is not allowed to make an impossible warm target look valid.
+
+Fresh current ordinary paths from externally prepared and explicitly managed Devices both
+satisfy the target. The ownership difference begins only at actuation: VPN-GATE may start or
+stop only explicitly managed Devices.
+
+A numeric target is cardinality, not proactive identity rebalance. If enough ordinary paths
+are already present, an absent higher-baseline ordinary managed Device is not started merely
+to replace a present lower-baseline ordinary path. If ordinary paths are missing, additional
+managed ordinary Devices are selected deterministically by the existing baseline hierarchy.
+
+Reserve is a separate exception:
+
+```text
+ordinary convergence
+    -> fresh regular_deficit > 0
+        -> temporarily demand enough reserve capacity for the deficit
+        -> keep ordinary recovery demand unchanged
+    -> fresh regular_deficit == 0
+        -> reserve exception no longer creates Device demand
+```
+
+Already-present reserve paths may satisfy the temporary reserve-support amount, but they never
+reduce `regular_deficit`. This is what guarantees natural recovery: bringing reserve up does
+not make the missing ordinary Device cease to be demanded.
+
+A Device shared by multiple Profiles is structurally demanded when at least one Profile demands it.
+The same Device may be ordinary in one Profile and reserve in another; membership role remains
+Profile-local. Structural demand alone does not determine exact physical presence or authorize
+retirement: see the separate domain-wide reclaim policy in §1.3.
+
+Payload activity, first packet, idle time and availability outcome do not participate in
+`warm_paths` demand. Availability retains its separate role as an effective-order modifier
+of existing paths.
+
+**Requirements:**
+- `VPNG-U001-R1.R3.R7.R3`;
+- `VPNG-U001-R1.R3.R7.R3.R1`;
+- `VPNG-U001-R1.R3.R7.R3.R2`;
+- `VPNG-U001-R1.R3.R7.R3.R3`;
+- `VPNG-U001-R1.R3.R7.R3.R4`.
 
 # 6. Profile runtime normalization
 
