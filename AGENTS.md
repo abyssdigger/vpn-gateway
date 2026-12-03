@@ -25,10 +25,160 @@ Normal subject owners:
 - current-stage architecture — accepted architectural realization;
 - experiment/review artifacts — only when their evidence/history is relevant.
 
-`CONTINUOUS-DEVELOPMENT.md` is **not** a general prerequisite. Read it when the user
-explicitly starts/resumes CD, or when the task itself edits/reviews CD process.
-Do not read `CONTINUOUS-DEVELOPMENT.md` merely because a task resembles CD work; reading or
-planning under that document must not itself activate CD.
+`EXECUTION-LOOP.md` is **not** a general prerequisite. Read it when the projectholder
+explicitly starts/resumes a continuous execution loop, when an explicitly activated overlay
+(`CD/CDC`, `ID/IDC`, or a research loop) composes with that loop, or when the task itself
+edits/reviews loop process. Reading it must not activate or resume a loop.
+
+`CONTINUOUS-DEVELOPMENT.md` is **not** a general prerequisite. Read it when the projectholder
+explicitly starts/resumes CD/CDC, when an active execution loop enters the development overlay,
+or when the task itself edits/reviews development process. Reading or planning under it must
+not itself activate CD.
+
+`INTERACTIVE-DEVELOPMENT.md` is likewise **not** a general prerequisite. Read it only when
+the projectholder explicitly starts/resumes ID/IDC or another interactive/in-dialog execution
+of an active loop, or when the task edits/reviews the ID process itself. Reading it must not
+activate or resume the loop.
+
+`RESEARCH.md` is likewise **not** a general prerequisite. Read it when the projectholder
+explicitly starts/resumes a continuous research loop, when an active loop enters a research
+unit, or when the task edits/reviews research process. Ordinary one-shot investigation does
+not become a continuous loop merely because this document is relevant.
+
+### Command alias normalization gate
+
+User shorthand/slang is normalized only through the root `COMMAND-ALIASES.json` registry on the
+governing active ref. The registry is an input-language layer; it does not own CDC/COLLAB/process
+semantics and it grants no authority by itself.
+
+A registered alias may appear only in one of these closed utterance envelopes:
+
+```text
+<alias>
+<prelude>. <alias>
+<alias>: <conditions>
+<prelude>. <alias>: <conditions>
+```
+
+The `<alias>` segment itself must match one registered alias pattern completely after the
+registry-declared whitespace/case/type normalization. `full_input_only` therefore applies to the
+**alias segment**, not necessarily to the whole user utterance.
+
+`<prelude>` is ordinary user instruction text that must be handled before alias activation. The
+separator is the period immediately preceding the final alias segment; the prelude may itself
+contain earlier punctuation. Do not activate the alias until the applicable preceding instructions
+have been completed or otherwise truthfully resolved under their normal rules.
+
+A colon immediately after the completely matched alias segment starts `<conditions>`. Everything
+after that colon is additional user-supplied execution conditions for the canonical alias intent.
+Those conditions are not ignored text: preserve and apply them under the normal owning
+process/authority rules while executing the alias. They may sequence or restrict the canonical
+intent and may add authority only when their own explicit wording independently satisfies the
+ordinary authorization gates; the alias itself grants nothing beyond its registered canonical
+intent.
+
+The prelude and condition forms may be combined. Do not recognize an alias merely because
+alias-like text occurs elsewhere in a sentence, inside the prelude, or inside conditions.
+
+Before evaluating whether a user utterance activates a loop/overlay or grants repository/tool
+authority:
+
+1. read and validate the exact root `COMMAND-ALIASES.json` when either the whole utterance or a
+   permitted final alias envelope can contain a registered alias segment;
+2. split only according to the registry-declared closed envelope rules above; do not invent other
+   delimiters, fuzzy placement, omitted punctuation or arbitrary substring matching;
+3. apply the declared full-segment matching rules and typed parameter grammar to `<alias>`; do not
+   invent unregistered synonyms, fuzzy matches, omitted words or free-form regular-expression
+   behavior;
+4. if a prelude exists, execute/resolve it first under its ordinary rules before activating the
+   alias;
+5. normalize every successful alias-segment match to its closed `canonical_intent` and attach any
+   parsed `<conditions>` as additional execution conditions for that intent;
+6. if there is no successful alias-segment match, continue ordinary interpretation of the original
+   utterance;
+7. if one or more patterns match and all produce the **same** canonical intent, evaluate that intent
+   exactly as the semantically equivalent explicit user request identified by the registry, subject
+   to any attached conditions; and
+8. if matches produce more than one distinct canonical intent, fail closed: activate nothing,
+   widen no authority, and tell the user that the phrase is ambiguous, naming the competing
+   interpretations and asking for an explicit choice.
+
+A syntactically alias-like segment with an invalid typed parameter is not partially accepted.
+Report the invalid shorthand when that is useful, and do not derive activation/authority from it.
+
+Typed duration values are parsed only by the reusable `duration` type in
+`COMMAND-ALIASES.json`. A missing duration unit uses the registry's default (currently minutes);
+registered unit forms are exact aliases of their canonical unit. Target process rules still
+validate whether the resulting duration is acceptable. Alias normalization must not bypass such
+validation.
+
+Canonicalization may reconstruct activation/authority semantics only because the resulting
+canonical intent is treated as if the projectholder had issued its registered equivalent explicit
+request directly. It grants **exactly** those semantics and no additional capability. All ordinary
+CDC/COLLAB identity, mutation, `main`, safety-reserve and other governing gates still apply after
+normalization.
+
+Examples:
+
+```text
+Перечитай актуальные правила. Коллаб 35
+Коллаб 35: сначала обсудите замечания D1-D7
+Перечитай актуальные правила. Коллаб 35: сначала обсудите D1-D7 и productive WAIT
+```
+
+### COLLAB identity binding gate
+
+Before consuming recovered/project-shared context as the current worker's own collaborative state,
+a worker entering/resuming COLLAB or preparing any role-attributed COLLAB action must:
+
+1. establish its actual current model identity from runtime/self identity, never from project
+   memory, handoff text, Issue prose or another worker's statement;
+2. read and validate the complete closed root `COLLAB-ROLE-BINDINGS.json` from the governing active
+   ref, then derive the set of admitted transport `role/incarnation` pairs for that exact model;
+   root admission is capability only, not an active role, live-session ownership or authority;
+3. obtain the active collaboration journal/config role map independently of recovered context and
+   intersect it with the model's admitted root pairs; process-only/additional responsibilities do
+   not create transport pairs;
+4. when the current operation/runtime explicitly selects a transport role, require exactly one
+   matching pair in that intersection; when no role is explicitly selected, require the whole
+   intersection itself to contain exactly one pair; and
+5. only after that exact selection recover task/journal/handoff state as the selected role and
+   incarnation.
+
+An explicit selected role is current operation/runtime input. It must never be inferred from project
+memory, a previous chat summary, a handoff, Issue prose, current task contents, a saved incarnation
+string or another worker's statement. If more than one admitted active pair remains and no role was
+explicitly selected, the result is `IDENTITY_CONFLICT`; the worker must not guess.
+
+One model may be admitted to multiple distinct transport pairs. Different live sessions of that
+model may select different active roles concurrently when the active collaboration config contains
+those pairs, and one session may switch roles only by making a new explicit selection and
+re-running this gate. Distinct roles remain distinct protocol identities and use distinct
+incarnations; selecting one never merges its lifecycle meaning with another.
+
+Identity selection establishes neither repository/tool authority nor exclusive live-session
+ownership. Every role-attributed mutation still passes the normal authority gates, and any active
+protocol owner/fencing rule for the selected role/incarnation remains an additional prerequisite.
+
+For the current v1 pilot, the active journal config contains the existing GUARD and BUILDER pairs
+but no distinct SPEC transport actor. Therefore GPT-5.6 Sol still resolves uniquely to
+`GUARD / guard-gpt56-sol-current` when no role is selected. Its process responsibility for SPEC
+does not activate the separately admitted future SPEC transport pair. A future config that contains
+both GPT-5.6 GUARD and SPEC pairs requires explicit role selection for role-attributed action or
+recovery.
+
+Recovered chat/project context may restore **work state**, but must never establish or override the
+worker's model, selected role or incarnation identity.
+
+Missing, ambiguous, stale or contradictory admission/config selection is `IDENTITY_CONFLICT`.
+Until resolved, the worker must not emit role-attributed comments/journal facts, acquire or grant
+role leases, or perform repository/tool mutations on behalf of that role. Read-only diagnosis and
+truthful reporting remain permitted.
+
+Concrete model-to-role admissions belong only in `COLLAB-ROLE-BINDINGS.json`, not in this
+document. Changing root admission alone cannot rewrite an active collaboration epoch. If a
+role/incarnation pair is added to or changed in an active journal/config whose identity is
+immutable, the collaboration's reviewed epoch/config migration rule still applies.
 
 For product/implementation changes, read the relevant requirement ancestry and relevant
 architecture/component-model sections. Do not force unrelated requirements/architecture into
@@ -83,12 +233,22 @@ The following do **not** start or resume CD:
 - "исследуй";
 - "сделай эксперимент";
 - "давай попробуем";
+- "новый COLLAB";
+- "запускай/продолжай COLLAB";
 - requests to implement, review, test or investigate something;
 - a task that would normally or conveniently be performed under CD;
 - the agent's own proposal to use CD.
 
 If explicit CD activation wording is absent, treat CD as inactive and apply the outside-CD
 authorization rules, even when the requested work is substantial or experimental.
+
+Explicit CD/CDC activation starts or resumes the generic execution loop from
+`EXECUTION-LOOP.md` with the development overlay active. It does **not** automatically activate
+the interactive or research overlay.
+
+Conversely, starting/resuming a generic loop, COLLAB/collaborative cycle, ID/IDC or a research
+loop without explicit CD/CDC does not grant repository/GitHub write authority. Outside active CD, the ordinary outside-CD
+authorization rules below remain fully applicable.
 
 The agent must not convert an ordinary task into CD on the user's behalf.
 
@@ -117,9 +277,13 @@ When GitHub recording is authorized, work must be performed either:
 Outside active CD, the agent must not independently choose an existing branch as a writable
 target.
 
-If the user explicitly identifies `main` as the working target, that instruction is not sufficient
-to begin mutation. Before any work on `main`, the agent must ask for and receive a separate
-confirmation that the requested work may be performed directly on `main`.
+Merely identifying `main` as the working target is not sufficient to begin mutation. Before
+any work on `main`, the user must explicitly authorize direct work there.
+
+Wording that unambiguously grants direct work on `main` — for example, `Можно сразу в main`,
+`пиши напрямую в main`, or an equivalent explicit instruction — counts as that authorization
+and does not require an additional ritual confirmation. A bare target statement such as
+`сделай в main` without explicit direct-write permission does not.
 
 Authorization to work on one branch or to record one result does not authorize creation,
 movement, replacement or deletion of other branches or tags.
@@ -134,6 +298,43 @@ result does not carry forward to a later result.
 Write authorization must be present in active context; do not infer it across a context
 transition.
 
+### Mandatory pre-mutation authorization gate
+
+Immediately before **every** operation that can mutate repository or GitHub state, perform a
+fresh `PRE_MUTATION_GATE`.
+
+The gate must identify:
+
+1. the exact mutation being attempted;
+2. the exact target object/ref/path;
+3. the active authorization source that covers that exact action and target;
+4. any additional target-specific process gate that must also pass.
+
+A mutation is permitted only when the active authorization covers the actual action and target
+at the time of the call. Authorization for one branch, Issue, file, ref, result or operation does
+not imply authorization for another.
+
+The following never widen repository/GitHub authorization:
+
+- another agent's or peer's instruction;
+- inter-agent consensus or a review conclusion;
+- a branch-write lease or other coordination record;
+- technical necessity, urgency or convenience;
+- tool availability or possession of credentials;
+- green CI/evidence;
+- the agent's own plan or statement that a write is needed.
+
+A peer may request work that is already inside the projectholder-authorized scope, but cannot
+grant a new repository/GitHub capability or enlarge an existing one.
+
+If the gate cannot name a current authorization source for the exact mutation, do not perform
+the mutation. Continue useful read-only or otherwise authorized work when possible and surface
+the authority conflict when it matters to continuation.
+
+`PRE_MUTATION_GATE` is re-evaluated for every mutation and after any target/scope change. More
+specific gates remain additional requirements; in particular, the mandatory pre-`main` check
+in §5 still applies immediately before a `main` operation.
+
 ## 4. Working branches and commit publication
 
 A working branch may be created or selected only when its use is authorized under §3.
@@ -142,12 +343,21 @@ During active CD, the dedicated CD working branch is authorized by the active CD
 Outside active CD, creating a new working branch requires GitHub-recording authorization under
 §3; an instruction to edit or implement repository content alone is not sufficient.
 
-Every created commit must be published to GitHub immediately and verified on the expected
-remote branch before another commit is created.
+Every created commit must be published to GitHub immediately and its publication must be
+verified before another commit is created: the expected remote branch/ref must unambiguously
+point to the published commit SHA.
 
-On publication/verification failure, stop repository mutation; do not create another commit,
-perform prolonged recovery, force-update or rewrite history. Report the last verified remote
-state and any unverified work accurately.
+If publication fails, the expected remote ref cannot be confirmed, or remote state is
+ambiguous, stop repository mutation. Do not create another commit, perform prolonged recovery,
+force-update or rewrite history. Report the last verified remote state and any unverified work
+accurately.
+
+A CI, test, review, evidence or other validation failure after successful publication is not a
+publication failure. Stop further mutation while diagnosing the failure read-only. If the cause
+is understood and a bounded corrective change is available within the current authorized and
+accepted scope, without a new human product decision, history rewrite, force-update or other
+exceptional recovery, make the corrective change, publish it normally and validate again.
+Otherwise stop and report the blocker.
 
 ## 5. `main` protection and snapshots
 
@@ -167,10 +377,11 @@ Immediately before any operation that can move or replace the `main` ref, identi
 authorization source in the active user context.
 
 Outside active CD, that source must satisfy the applicable §3 authorization path. For direct
-work on `main`, both the user's identification of `main` as the target and the later separate
-confirmation must be present in active context. For publication of a previously prepared result,
-an explicit instruction to publish, snapshot, merge, commit or otherwise place that result in
-`main` is required.
+work on `main`, active context must contain explicit direct-write permission as defined in §3.
+An instruction such as `Можно сразу в main` or `пиши напрямую в main` both identifies the
+target and supplies that permission; no second confirmation is required. For publication of a
+previously prepared result, an explicit instruction to publish, snapshot, merge, commit or
+otherwise place that result in `main` is required.
 
 During CD, verify immediately before the `main` operation that CD is currently active under
 `CONTINUOUS-DEVELOPMENT.md` and has not been paused by a later user intervention. If current
@@ -183,11 +394,40 @@ The following are never authorization to update `main`:
 - completion of a review unit or development block;
 - PASS review, green CI, clean consistency check or other evidence of readiness;
 - semantic approval or an instruction to edit/apply/implement a change without explicit
-  `main` publication wording;
+  `main` direct-write/publication wording;
 - previous `main` authorization for a different completed result.
 
 If the check cannot name a valid authorization source, do not mutate `main`. Leave the
 verified result on the working branch and report its exact head/tree for user approval.
+
+### COLLAB project-task acceptance gate
+
+For development work governed by a dedicated COLLAB project-task Issue, repository authorization
+and green CI are necessary but **not sufficient** to publish that work to `main`.
+
+Immediately before a `main` publication that includes such work, verify all of the following:
+
+1. the project-task Issue contains an explicit terminal `GUARD ACCEPT` verdict against the
+   current accepted specification;
+2. the acceptance names the exact accepted source commit SHA and, when the publication mechanism
+   uses tree-equivalent snapshots, the accepted source tree is known;
+3. the final task comment links the exact accepted source commit and the Issue has then been
+   honestly closed;
+4. no commit affecting the accepted task scope was added after that acceptance without a new
+   GUARD review/acceptance;
+5. every task-scoped delta included in the proposed `main` result is covered by an accepted
+   project-task Issue; an aggregate snapshot must not smuggle unrelated or still-unaccepted
+   development through another task's verdict;
+6. the proposed source/tree is the reviewed result. Any material delta discovered after acceptance
+   invalidates the gate and returns the affected task to review.
+
+`BUILDER READY FOR REVIEW`, successful compilation, unit/integration tests, green CI, a clean
+runtime start, peer consensus or an implementation-complete claim are evidence only. None of them
+is task acceptance, Issue-closure authority or a substitute for the GUARD terminal verdict.
+
+This gate does not replace the ordinary authorization check above: **both** authorization and
+task acceptance must hold. Non-task repository maintenance/process operations continue to use
+their owning gates and are not retroactively forced into a project-task Issue.
 
 A normal snapshot:
 
@@ -245,29 +485,43 @@ If the remote head changes after approval, stop and re-review.
 
 ## 6. Process-correction gate
 
-A governing process/Git/snapshot/CD rule is changed only after read-only diagnosis, an
-explicit explanation of the proposed replacement and affected process artifacts, and explicit
-user agreement. Then change only the agreed scope under the normal write gate.
+A governing process/Git/snapshot/execution-loop/development/interactive/research rule is changed
+only after read-only diagnosis, an explicit explanation of the proposed replacement and affected
+process artifacts, and explicit user agreement. Then change only the agreed scope under the
+normal write gate.
 
 Ordinary implementation/test defects do not use this gate unless they change governing
 process.
 
 ## 7. Responsibility split between operating documents
 
-The three top-level operating documents have deliberately non-overlapping responsibilities:
+The top-level operating documents have deliberately non-overlapping responsibilities:
 
-1. `AGENTS.md` contains **general rules for the agent's work with the repository**:
-   reading discipline, write authorization, working-branch publication, `main` protection,
-   snapshots, exceptional Git-history operations, process-correction gate and ownership of
-   the other governing documents.
-2. `CONTINUOUS-DEVELOPMENT.md` contains **only the machinery required to keep an explicitly
-   requested CD session continuous and safe in time**: cycle start, real-time clock,
-   continuation across work, pause/resume, session boundary and handoff. It must not duplicate
-   general repository policy, requirement/component methodology or artifact-format rules.
-3. `PROJECT-CONVENTIONS.md` contains **only project-artifact maintenance conventions**:
+1. `AGENTS.md` contains **general repository/GitHub authority rules**:
+   reading discipline, write authorization and `PRE_MUTATION_GATE`, working-branch publication,
+   `main` protection, snapshots, exceptional Git-history operations, process-correction gate and
+   ownership of the other governing documents.
+2. `EXECUTION-LOOP.md` contains **generic continuous-execution machinery**:
+   cycle activation, clock/session boundary, `EXEC_NEXT`, generic `WORK/WAIT/STOP` semantics,
+   user pause/resume, `PRE_FINAL_GATE`, recovery and the common handoff core. It grants no
+   repository/GitHub authority and defines no development or research semantics.
+3. `CONTINUOUS-DEVELOPMENT.md` contains **the development overlay**:
+   development/review units and blocks, requirement/architecture/implementation/evidence/review
+   progression, development-specific blocking, branch/publication discipline and the development
+   additions to the common handoff. It must not duplicate generic loop mechanics or repository
+   authority rules.
+4. `INTERACTIVE-DEVELOPMENT.md` contains **the interactive (ID) overlay**:
+   live-dialog continuation, bounded event waiting, processed-frontier discipline, peer input and
+   final external-lane checks. It composes with any active work-mode overlay and is not restricted
+   to development.
+5. `RESEARCH.md` contains **the research overlay**:
+   research frontier, evidence classification, cheapest-sufficient-evidence discipline,
+   hypothesis boundaries and research-specific continuation/escalation semantics. It grants no
+   repository/GitHub authority.
+6. `PROJECT-CONVENTIONS.md` contains **project-artifact and release-governance conventions**:
    language, formatting, review/experiment artifact handling, repository layout/lineage facts,
-   naming and CHANGELOG conventions. It must not define agent authorization, `main` write
-   policy, CD timing or requirement/component semantics.
+   naming, CHANGELOG, deferral-record lifecycle and release-development methodology. It must not
+   define agent authorization or execution-loop timing.
 
 When a rule appears to belong to more than one document, keep the normative rule only in the
 owner above and use a short reference from the other document if needed.
@@ -276,9 +530,12 @@ owner above and use a short reference from the other document if needed.
 
 Do not restate detailed subject rules here.
 
+- generic continuous execution follows `EXECUTION-LOOP.md`;
 - requirement changes follow `design/requirements-model.md` and current-stage requirements;
 - component/interaction changes follow `design/component-model.md` and current architecture;
-- CD execution follows `CONTINUOUS-DEVELOPMENT.md`;
+- development work follows `CONTINUOUS-DEVELOPMENT.md`;
+- interactive/in-dialog execution follows `INTERACTIVE-DEVELOPMENT.md`;
+- research work follows `RESEARCH.md`;
 - documentation/review/layout/lineage conventions follow `PROJECT-CONVENTIONS.md`.
 
 Implementation must not invent missing product semantics or silently convert implementation

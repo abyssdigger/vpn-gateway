@@ -18,6 +18,7 @@ REQUIREMENT_STATUSES = (
     "rejected_closure",
     "postponed",
     "permanent",
+    "non_arch",
 )
 MATERIALIZATION_STATUSES = ("full", "partial", "none")
 
@@ -77,6 +78,31 @@ def external_status_basis() -> dict[tuple[str, str], str]:
             result[key] = path
     return result
 
+
+def is_constraint_id(requirement_id: str) -> bool:
+    return re.search(r"(?:^|[.-])C\d+(?:[.-]|$)", requirement_id) is not None
+
+
+def formal_architecture_requirement_ids() -> set[str]:
+    result: set[str] = set()
+    active = False
+    for line in ARCHITECTURE.read_text(encoding="utf-8").splitlines():
+        if re.match(
+            r"^\*\*(?:Requirements|Coverage nodes|Covers):\*\*",
+            line,
+        ) or re.match(
+            r"^\*\*(?:Implements|Implements / supports|Supports implementation of|Constrained by):\*\*$",
+            line,
+        ):
+            active = True
+            result.update(re.findall(r"\x60(VPNG-[^\x60]+)\x60", line))
+            continue
+        if active:
+            if not line.strip():
+                active = False
+                continue
+            result.update(re.findall(r"\x60(VPNG-[^\x60]+)\x60", line))
+    return result
 
 def annex_text() -> str:
     text = ARCHITECTURE.read_text(encoding="utf-8")
@@ -204,6 +230,32 @@ class StructuredArchitectureTraceabilityTests(unittest.TestCase):
                     f"requirement must have exactly one status, found {node['statuses']}",
                 )
 
+
+    def test_non_arch_nodes_are_outside_architecture_closure_edges(self):
+        formal = formal_architecture_requirement_ids()
+        non_arch = {
+            str(node["id"])
+            for node in requirement_nodes()
+            if node["statuses"] == ("non_arch",)
+        }
+        self.assertTrue(non_arch)
+        self.assertEqual(set(), non_arch & formal)
+
+    def test_non_arch_requirement_emits_warning(self):
+        for node in requirement_nodes():
+            if node["statuses"] != ("non_arch",):
+                continue
+            requirement_id = str(node["id"])
+            if is_constraint_id(requirement_id):
+                continue
+            with self.subTest(requirement=requirement_id):
+                import warnings
+                warnings.warn(
+                    f"{requirement_id}: Requirement [non_arch] requires explicit review "
+                    "that it has no architecture component and cannot be [permanent]",
+                    UserWarning,
+                )
+
     def test_stable_architecture_uses_only_stable_evidence_addresses(self):
         architecture = ARCHITECTURE.read_text(encoding="utf-8")
         self.assertIsNone(
@@ -285,10 +337,20 @@ class StructuredArchitectureTraceabilityTests(unittest.TestCase):
             immediate = children.get(requirement_id, [])
             with self.subTest(requirement=requirement_id):
                 self.assertEqual("complete", node["decomposition"])
-                self.assertTrue(immediate, "aggregate closure requires immediate children")
+                architecture_applicable = [
+                    child for child in immediate
+                    if child["statuses"] != ("non_arch",)
+                ]
                 self.assertTrue(
-                    all(child["statuses"] == ("closed",) for child in immediate),
-                    "aggregate closure requires every immediate child to be closed",
+                    architecture_applicable,
+                    "aggregate closure requires an architecture-applicable immediate child",
+                )
+                self.assertTrue(
+                    all(
+                        child["statuses"] in {("closed",), ("non_arch",)}
+                        for child in immediate
+                    ),
+                    "aggregate closure requires every immediate child to be closed or non_arch",
                 )
 
     def test_every_trace_target_is_a_requirement_bearing_component_spec(self):
