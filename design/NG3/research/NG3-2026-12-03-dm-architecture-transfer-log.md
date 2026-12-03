@@ -80,7 +80,7 @@ transfer item in this ledger.
 
 ## T-002 — managed Device demand/lifecycle core
 
-**Status:** in progress — source→target audit found dependent integration still missing in `C.001`, `C.008`, `A.008` and `A.001`; `A.004` and `A.007` now transferred
+**Status:** in progress — source→target audit found dependent integration still missing in `A.008` and `A.001`; `A.004`, `A.007`, `C.001` and `C.008` now transferred
 
 ### Source areas
 
@@ -116,6 +116,9 @@ All source areas are from
   commit `eb925803088c40320ae438fa1aa20c69b9f5297f`.
 - `A.007 AvailabilityProbeAgent` D.002-generation/currentness integration -> target commit
   `a6dc7f97dd4866b83416dd88d42a40841a075a18`.
+- `C.001 NetworkPolicyAdapter` + `C.008 ActiveProbeDriver` + Private-network peer-probe
+  interactions -> target commits `1eb95a515d9b41ef4ef8fa03dda22175b513fe32` and
+  `c4a3c53be49c30ec0fe7e059c7355a2490772f8c`.
 - Component architecture text was preserved as implemented; adaptations are limited to
   current requirement trace/materialization references plus explicit notes for requirement
   gaps introduced after the implemented DM revision.
@@ -143,11 +146,6 @@ component/Space placement alone as complete.
 The following source DM integration areas remain to be transferred before T-002 may be closed
 again:
 
-- `C.001 NetworkPolicyAdapter` — separate peer technical probe owner and owner-scoped
-  readiness over the shared physical probe plane;
-- `C.008 ActiveProbeDriver` — reuse of the exact one-attempt physical probe contract for
-  peer-specific technical checks;
-- corresponding `Private network` interactions for D.002 peer probes;
 - `A.008 RuntimeStatusAgent` — managed Device / D.002 realization projections and reclaim
   observability separation;
 - `A.001 ProductLifecycleControl` — implemented normal reconciliation / dependency-drain /
@@ -184,6 +182,25 @@ dependency must bind to the new exact-subnet realization semantics. A.007 itself
 probe granularity. Current `VPNG-U003-R5.R11.C1` is recorded only as the presently accepted
 scope boundary (one Device probe point pending a separate product decision), not as an
 architectural prohibition of future per-subnet probing.
+
+#### C.001 / C.008 peer-probe lower boundary
+
+The transferred requirement basis is:
+
+- `VPNG-U003-R5` — local lower contribution [`partial`];
+- `VPNG-U003-R5.R1` — [`full`].
+
+C.001 restores a distinct WireGuard peer technical probe owner over the shared physical probe
+plane and owner-scoped readiness from the full accepted owner union. C.008 restores reuse of
+the exact bounded one-attempt probe contract for D.002 peer checks. The corresponding
+Private-network interactions from `WireGuardPeerManager` to C.001/C.008 are restored.
+
+The old `WireGuardGroupProbeOwner(profile_id, device_id)` and optional group-endpoint probe
+mechanics are preserved as implemented-history. They are not treated as the current
+Profile-derived contract: any finer network/subnet-specific probing must be remapped to the
+current exact-subnet model. Neither C.001 nor C.008 fixes that granularity. Current
+`VPNG-U003-R5.R11.C1` is therefore recorded as the presently accepted scope boundary, not
+as an architectural prohibition of future finer-grained probing.
 
 #### A.013 structural demand
 
@@ -331,6 +348,10 @@ itself infer alternatives from duplicate exact subnets.
     Remap the old recoverable-group dependency to the future exact-subnet realization context;
     do not turn the current one-probe-per-Device scope into an architectural ban on finer
     probing granularity.
+14. Preserve the shared C.001/C.008 physical probe machinery and separate peer technical owner.
+    Keep old group-probe materialization visible as implemented-history, but require remap to
+    current exact-subnet semantics before treating finer network/subnet probing as current
+    product architecture.
 
 ### Explicitly outside T-002
 
