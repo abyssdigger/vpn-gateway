@@ -2068,6 +2068,87 @@ Implementation
     design/NG3/code/python/rou/protective_mode_control.py — replaceable root-local control machinery plus independent finite-cadence audit worker owned by A.011.
     design/NG3/code/python/rou/alpha_runtime.py — Release-1 composition, normal-state serialization and A.011 lifecycle wiring.
 
+
+## [A.013] ManagedDeviceDemandCalculator
+
+Pure Calculator конфигурационно заданной востребованности managed Devices. Он получает
+normalized `warm_paths`, Profile-local ordinary/reserve membership roles, fresh current
+PathBinding/presence и ownership mode Devices и возвращает per-Profile warm deficit плюс
+детерминированные ordinary/reserve managed-Device demands. Он не запускает VPN, не наблюдает
+Linux самостоятельно и не владеет lifecycle.
+
+**Implements:**
+- `VPNG-U001-R1.R3.R1.R2.R2` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R1` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R2` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R3` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R4` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R6` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R7` — [`full`]
+- `VPNG-U001-R1.R5.R3` — [`full`]
+- `VPNG-U001-R1.R5.R3.R3` — [`full`]
+- `VPNG-U001-R1.R5.R3.R4` — [`full`]
+- `VPNG-U001-R1.R5.R4` — [`full`]
+
+API
+
+    @project_regular(config, fresh_presence) — вернуть per-Profile ordinary target/presence/deficit и aggregate ordinary managed Device demand без reserve actuation.
+    @project_final(config, fresh_presence) — после ordinary convergence вернуть тот же ordinary demand плюс минимальный reserve-exception demand для сохраняющегося regular deficit.
+    <ManagedDeviceDemandProjection> — immutable result: per-Profile resolved ordinary target, fresh ordinary presence/deficit, external and per-Device eligible ordinary contributions, ordered absent ordinary candidates and aggregate required reserve support; any per-Profile baseline present cover is diagnostic, not retirement authorization.
+
+Architectural decisions
+
+1. `Warm считает только ordinary paths`
+   *Для Profile regular target равен numeric `warm_paths` либо суммарной configured capacity ordinary enabled memberships при `"all"`. Reserve memberships не входят ни в target, ни в regular-present count.*
+
+2. `Fresh external и managed presence равноправны для удовлетворения warm`
+   *Fresh current ordinary PathBinding любого ownership mode уменьшает regular deficit. Ownership влияет только на возможность actuation: Calculator никогда не превращает external Device в managed subject.*
+
+3. `Numeric target не означает proactive rebalance`
+   *Если текущие ordinary paths уже удовлетворяют resolved target, отсутствующий более предпочтительный ordinary managed Device не запускается только ради замены живого lower-baseline path. Calculator передает observed per-Device ordinary contribution vectors; при избытке present memberships выбор survivor identity не является structural demand decision и принадлежит A.012 reclaim projection. Baseline present cover может быть diagnostic/start preference, но не разрешает retirement.*
+
+4. `Дефицит заполняется baseline-порядком`
+   *Если ordinary presence меньше target, уже присутствующие ordinary managed Devices сохраняют demand, затем отсутствующие managed ordinary memberships выбираются в `Profile.device_order -> Device.expected_interfaces` baseline до покрытия недостающей configured capacity. Один Device может неизбежно дать capacity больше точного дефицита; lifecycle granularity остается Device-level.*
+
+5. `Reserve — exception, а не warm`
+   *Final projection рассматривает reserve только при сохраняющемся после ordinary convergence regular deficit. Уже присутствующие reserve paths могут покрывать аварийную reserve-support потребность, но никогда не уменьшают regular deficit. Недостающие managed reserve memberships выбираются baseline-порядком только до configured capacity, достаточной для этого дефицита.*
+
+6. `Regular recovery demand сохраняется одновременно с reserve`
+   *Появление reserve path не снимает ordinary demand. Поэтому более предпочтительный regular Device продолжает восстанавливаться обычным lifecycle, а после его появления следующий final projection естественно снимает ставший лишним reserve demand без отдельной failback state machine.*
+
+7. `Shared Device агрегируется через OR`
+   *Per-Profile structural ordinary и reserve demands объединяются по Device. Роль Device остается Profile-local: один Device может быть ordinary в одном Profile и reserve в другом. Calculator не объединяет независимые per-Profile present-survivor selections в окончательную retirement policy; A.012 получает совместимые contribution vectors и обязательные structural demands.*
+
+8. `Availability и payload отсутствуют во входном контракте`
+   *Calculator не получает packet activity, idle timers или availability verdicts. Его current-state input ограничен конфигурацией и fresh structural presence.*
+
+9. `Impossible numeric target rejected earlier`
+   *A.013 вправе считать accepted config корректной: A.002 отклоняет numeric `warm_paths`, превышающий суммарную configured ordinary path capacity enabled memberships. Runtime absence такой capacity является deficit/problem, а не config error.*
+
+   **Refactor gap:** *Утверждение выше о pre-runtime rejection сохранено как факт текущей материализации DM-ветки, но противоречит актуальному `VPNG-U001-R4.R4.R9` и семантике `VPNG-U001-R1.R3.R1.R2.R2` / `VPNG-U001-R1.R3.R1.R2.R2.R3`: положительный numeric `warm_paths`, превышающий доступную configured capacity, не должен отклоняться только по этой причине. Соответствующая нормализация A.002 требует refactor; A.013 должен оставаться способным отражать сохраняющийся deficit.*
+
+Implementation
+
+    design/NG3/code/python/rou/managed_device_demand.py — чистые проекции ordinary demand и final reserve exception.
+
+**Evidence:** `EV-00300`
+
+**Материализация:** Calculator и current-surface нормализация реализованы; direct unit
+tests проверяют их отдельно от Linux. A.012 использует обе проекции при bounded
+ordinary/reserve convergence, подтвержденной kernel integration. Локальные обязанности A.013
+по перечисленным выше актуальным `Implements` edges материализованы полностью [`full`]: ordinary target/presence/deficit,
+missing ordinary demand, reserve exception, агрегация demand по Profiles и сохранение ordinary recovery demand. A.013 не
+выполняет actuation либо dependency release — это обязанности A.012 и нижних компонентов
+(EV-00300/EV-00310).
+
+F1 materialization: A.013 дополнительно публикует `external_ordinary_present` и упорядоченный
+по ordinary membership вектор `managed_ordinary_contributions` из `ManagedOrdinaryContribution`
+(включая нулевые `fresh_path_count`). Оба вклада вычисляются из той же дедуплицированной
+`LogicalPathId`-проекции, что и `regular_present`, с сохранением Profile-local membership.
+Raw all-interface наблюдения служат диагностическим pre-prune contribution/floor input. Для lifecycle obligation и current status A.012 вызывает тот же A.013 project_final над external и exact C.004/D.001 managed bindings. Baseline selection A.013 остается неизменным и не разрешает retirement. A.013 не получает reclaim
+policy, current-use, payload или availability; выбор survivor/reclaim остается за A.012,
+подтвержденный current-use — за A.004. Точные structural contribution/floor inputs без изменения structural demand по-прежнему используются A.012 для strict reclaim, но в актуальном requirement tree не образуют отдельный `Implements` edge A.013 к `VPNG-U001-R1.R5.R4.R2`: выбор survivor/reclaim и обязанность выключения принадлежат A.012; использование normal reclaim подтверждено EV-00310.
+
 # Annex B. Ordinary-side transition components
 
 ## [B.001] ManagedL3BoundaryLifecycle
