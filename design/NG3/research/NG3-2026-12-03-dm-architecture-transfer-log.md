@@ -80,7 +80,7 @@ transfer item in this ledger.
 
 ## T-002 — managed Device demand/lifecycle core
 
-**Status:** in progress — source→target audit found dependent integration still missing in `A.007`, `C.001`, `C.008`, `A.008` and `A.001`; `A.004` now transferred
+**Status:** in progress — source→target audit found dependent integration still missing in `C.001`, `C.008`, `A.008` and `A.001`; `A.004` and `A.007` now transferred
 
 ### Source areas
 
@@ -114,6 +114,8 @@ All source areas are from
   `00ccd3d3611cc4eb0dddddabeb641e4ab2cd0a3f`.
 - `A.004 PayloadTrafficManager` managed-lifecycle / D.002 dependent integration -> target
   commit `eb925803088c40320ae438fa1aa20c69b9f5297f`.
+- `A.007 AvailabilityProbeAgent` D.002-generation/currentness integration -> target commit
+  `a6dc7f97dd4866b83416dd88d42a40841a075a18`.
 - Component architecture text was preserved as implemented; adaptations are limited to
   current requirement trace/materialization references plus explicit notes for requirement
   gaps introduced after the implemented DM revision.
@@ -141,8 +143,6 @@ component/Space placement alone as complete.
 The following source DM integration areas remain to be transferred before T-002 may be closed
 again:
 
-- `A.007 AvailabilityProbeAgent` — D.002-generation-scoped availability evidence and
-  ownership-generation-before-evidence sequencing;
 - `C.001 NetworkPolicyAdapter` — separate peer technical probe owner and owner-scoped
   readiness over the shared physical probe plane;
 - `C.008 ActiveProbeDriver` — reuse of the exact one-attempt physical probe contract for
@@ -170,6 +170,20 @@ keeping structural lifecycle demand separate from traffic/availability. The old 
 current-use preference is retained as implemented detail but is not claimed as coverage of
 current `VPNG-U001-R1.R5.R4.R2`. D.002 realization generation remains a dependency of
 current payload/effective-state admission without turning individual peers into logical paths.
+
+#### A.007 availability evidence currentness
+
+The transferred source behavior keeps applicable confirmed D.002 realization generation as
+part of A.007 observation-context identity and requires D.002 confirmation before accepting
+dependent fresh availability evidence. This preserves the rule that evidence from a superseded
+WireGuard realization is not current even when LogicalPathId, interface name and ifindex are
+unchanged.
+
+The old source wording refers to a Profile-derived recoverable group. After D.002 refactor the
+dependency must bind to the new exact-subnet realization semantics. A.007 itself does not choose
+probe granularity. Current `VPNG-U003-R5.R11.C1` is recorded only as the presently accepted
+scope boundary (one Device probe point pending a separate product decision), not as an
+architectural prohibition of future per-subnet probing.
 
 #### A.013 structural demand
 
@@ -313,6 +327,10 @@ itself infer alternatives from duplicate exact subnets.
 12. Preserve A.004 confirmed-current-use and D.002-generation dependency as implemented.
     Remap old R7 reclaim coverage to current default-release uncertainty/use requirements;
     do not claim current-use as required coverage of strict policy `VPNG-U001-R1.R5.R4.R2`.
+13. Preserve A.007 D.002-generation currentness and sequencing as implemented-history.
+    Remap the old recoverable-group dependency to the future exact-subnet realization context;
+    do not turn the current one-probe-per-Device scope into an architectural ban on finer
+    probing granularity.
 
 ### Explicitly outside T-002
 
