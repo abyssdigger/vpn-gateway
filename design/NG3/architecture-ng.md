@@ -698,16 +698,69 @@ Administrator-facing recovery documentation must preserve the ownership split be
 authoritative product state, external integration state and peaceful-helper contributions
 returned to administrator control.
 
+### Runtime service privilege boundary
+
+**Coverage nodes:** `VPNG-M001-R5`, `VPNG-M001-R5.R1`, `VPNG-M001-R5.R1.R1`,
+`VPNG-M001-R5.R1.R2`, `VPNG-M001-R5.R2`, `VPNG-M001-R5.R3`,
+`VPNG-M001-R5.C1`.
+
+**Architecture coverage:** это cross-cutting deployment/runtime boundary, а не новая STACK
+component role. Target service packaging/supervision обязаны выбирать минимально достаточный
+service account privilege tier; любое расширение от ordinary non-root к restricted sudoer,
+unrestricted sudoer или root требует явного rationale согласно requirement hierarchy.
+Filesystem access, необходимый выбранному non-root service account, является частью
+administrator-facing deployment contract и поэтому должен быть перечислен в публикуемой
+admin documentation и проходить применимую documentation-driven acceptance. Разовые
+installer/upgrade/admin operations не становятся частью long-running service privilege
+boundary только потому, что используют `sudo`/root.
+
+Для первого release эта boundary нормативно исключена из обязательного release gate
+`VPNG-M001-R5.C1`; поэтому отсутствие non-root service realization само по себе не является
+Release-1 architecture gap. Когда release scope впервые не использует это исключение,
+конкретный service-unit/deployment realization и необходимая lower privilege mechanism должны
+получить отдельную architecture/evidence review до заявления conformance.
+
+### Published user and operator documentation boundary
+
+**Coverage nodes:** `VPNG-M001-R6`, `VPNG-M001-R6.R1`, `VPNG-M001-R6.R2`,
+`VPNG-M001-R6.R3`, `VPNG-M001-R6.R4`.
+
+**Architecture coverage:** это cross-cutting documentation boundary, а не новая STACK
+component role. Набор архитектурно значимых компонентов, для которых требуется документация,
+определяется принятой Space/component architecture; документационная структура не создает
+новые product components и не изменяет их responsibilities.
+
+`PROJECT-CONVENTIONS.md` §1.6 владеет публикуемой структурой `docs/`, web-представлением,
+языковым контрактом и правилами согласования английской и русской версий. Содержание
+документации должно следовать действующим Requirements/Constraints, принятой архитектуре,
+установленному состоянию реализации и применимому evidence; документация не является
+самостоятельным источником новых возможностей, контрактов или support claims.
+
+System-level concepts/operations/reference описывают общесистемные и операторские контракты,
+а component documentation сохраняет соответствие архитектурно значимым компонентам и их
+границам ответственности. Версия/состояние продукта, а также различие между поддерживаемыми,
+реализованными, проверенными и еще не подтвержденными возможностями должны выводиться из
+актуальной architecture/implementation/evidence/release state, а не предполагаться по наличию
+текста или примера.
+
+Release-specific обязательные operator paths проходят documentation-driven acceptance по
+релизной методике `PROJECT-CONVENTIONS.md`; experiment/review/evidence artifacts могут
+подтверждать документируемое поведение, но не заменяют публикуемую пользовательскую или
+эксплуатационную документацию. Наличие этого architecture coverage само по себе не утверждает,
+что полный комплект документации уже materialized или принят: полнота и актуальность
+документации проверяются отдельно применимым evidence/review.
+
 ### Maintainability, continuity, evidence and development boundaries
 
-**Requirements:** `VPNG-D001-R1`, `VPNG-D001-R1.R1`, `VPNG-D001-R1.R1.R2`,
+**Coverage nodes:** `VPNG-D001-R1`, `VPNG-D001-R1.R1`, `VPNG-D001-R1.R1.R2`,
 `VPNG-D001-R1.R1.R3.R5`, `VPNG-D001-R1.R1.R3.R4`,
 `VPNG-D001-R1.R1.R3.R4.R1`, `VPNG-D001-R1.R1.R4`,
 `VPNG-D001-R1.R1.R6.R1`, `VPNG-D001-R1.R1.R6.R2`,
-`VPNG-D001-R1.R1.R7.R1`, `VPNG-D001-R1.R1.R8.R1`,
-`VPNG-D001-R1.R1.R8.R2`, `VPNG-D001-R3`, `VPNG-D001-R3.R1`,
+`VPNG-D001-R1.R1.R7.R1`, `VPNG-D001-R1.R1.R8`,
+`VPNG-D001-R1.R1.R8.R1`, `VPNG-D001-R1.R1.R8.R2`,
+`VPNG-D001-R1.R1.R8.R3`, `VPNG-D001-R3`, `VPNG-D001-R3.R1`,
 `VPNG-D001-R3.R1.R1`, `VPNG-D001-R3.R2`, `VPNG-D001-R3.R3`,
-`VPNG-D001-R3.C1`.
+`VPNG-D001-R3.C1`, `VPNG-M001-R4`, `VPNG-M001-R4.C1`, `VPNG-M001-R4.C2`.
 
 **Architecture coverage:** the Space/component decomposition and `design/component-model.md`
 localize responsibilities and lower mechanism boundaries; §2.9 implementation trace,
@@ -717,8 +770,10 @@ supported VPN applicability gates live in `VPN external ends`; §2.9.2 defines e
 lower reuse rather than generic frameworks; §2.9.3 defines the production-language boundary.
 Requirement semantic changes therefore require re-review of their indexed architecture
 coverage before implementation proceeds. Release-model process obligations
-`VPNG-D001-R3`, `.R1`, `.R2`, `.R3` and `.C1` are materialized by
-`PROJECT-CONVENTIONS.md` §10; runtime observability for `VPNG-D001-R3.R1.R1` belongs to
+`VPNG-D001-R3`, `.R1`, `.R2`, `.R3`, `.C1`, `VPNG-M001-R4`, `.C1` and `.C2`
+are materialized by `PROJECT-CONVENTIONS.md` §10; the M-class constraints
+classify the operator/maintenance beneficiary of the compatibility lifecycle rather than the
+actor implementing the release rule; runtime observability for `VPNG-D001-R3.R1.R1` belongs to
 A.008 and is [`full`] for Release-1 / 0.1.0: the canonical root `VERSION` value is
 published by the supported JSON and compact-text current-status presentations.
 
