@@ -3412,8 +3412,8 @@ unexpected/incomplete peer set, применяет один полный `wg set
 postcondition. Kernel acceptance EV-00190 подтверждает эту форму не только для transfer одного
 bundle, но и для simultaneous exact split двух independent group bundles между разными peers
 при сохранении permanent peer-probe /32 и неизменного ifindex общего `wg0`. Поэтому lower
-D.003 contribution к `VPNG-U003-R5.R4` / `VPNG-U003-R5.R5` materialized [`full`], а к
-`VPNG-U003-R5.R2` — [`partial`]: Enforcer materializes уже вычисленный полный
+D.003 contribution к `VPNG-U003-R5.R4` / `VPNG-U003-R5.R5` materialized полностью, а к
+`VPNG-U003-R5.R2` — частично: Enforcer materializes уже вычисленный полный
 `peer -> AllowedIPs` state, но не определяет сам, какие дублирующиеся точные подсети образуют
 набор альтернатив. Для selective release managed Device тот же exact Enforcer подтверждает
 probe-only projection без dynamic payload ownership до D.001 stop; EV-00300 проверяет failure

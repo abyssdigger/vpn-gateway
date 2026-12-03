@@ -3,3 +3,6 @@
 # format: DEL_BRANCH<TAB>branch
 ADD_TAG	ng3-dm-requirements-architecture-baseline-source	c0b6a43111b10b73ffdb424ff733c607d78064fb	DM requirements and architecture baseline snapshot source
 DEL_BRANCH	ng3-dm-refactor-20261202
+ADD_TAG	ng3-collab-issues-as-usual-v2-20261126-source	1085357f017e0407eda9308bedc7a57c5048dd09	Late COLLAB v2 process and tooling source
+ADD_TAG	ng3-collab-live-evidence-20261126-source	4d132dea26bbad0d38535e1a874cd646f75039a4	COLLAB live-evidence pilot source
+ADD_TAG	ng3-collab-event-gc-dryrun-20261126-source	152a200ad88041c919106166621a9059dc0e2b8b	COLLAB event-GC dry-run source

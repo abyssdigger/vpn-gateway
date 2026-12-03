@@ -18,7 +18,7 @@ instructions may have been lost:
 Normal subject owners:
 
 - `PROJECT-CONVENTIONS.md` — documentation/review conventions, repository layout, lineage,
-  CHANGELOG;
+  CHANGELOG and release methodology;
 - `design/requirements-model.md` — Requirement/Constraint model;
 - `design/component-model.md` — component/interaction model;
 - current-stage requirements — product semantics/scope/constraints;
@@ -298,6 +298,43 @@ result does not carry forward to a later result.
 Write authorization must be present in active context; do not infer it across a context
 transition.
 
+### Configured projectholder command lane during COLLAB
+
+An active COLLAB cycle may configure one projectholder command lane under
+`COLLABORATIVE-EXECUTION.md`.
+
+This is a narrow exception for **exact registered commands**, not for ordinary Issue prose.
+
+A projectholder-lane command may affect repository/tool authority only when all of the following
+are freshly established:
+
+1. the source comment is from the configured projectholder GitHub actor in the configured room;
+2. the **entire comment body** matches one exact command form from the current versioned command
+   registry; no natural-language alias or inferred intent is accepted;
+3. every capability/scope/condition argument is a registered opaque key whose meaning maps to a
+   concrete operation/target boundary already defined by the active collaboration configuration;
+4. the command belongs to the active cycle/epoch and has not expired, been superseded, denied or
+   revoked;
+5. the exact mutation still passes `PRE_MUTATION_GATE` at execution time.
+
+A registered `ALLOW` command may establish a bounded standing capability for the active
+collaboration cycle only within its exact registered scope/conditions. It is not a wildcard and
+does not bypass more specific gates such as `main` protection.
+
+A registered `DENY` command is restrictive and takes precedence over an earlier overlapping
+`ALLOW` until explicitly superseded/revoked by a later valid projectholder command.
+
+`STOP`/model-selection commands do not by themselves grant repository/GitHub mutation
+authority.
+
+Any projectholder-room message that is **not** an exact registered command is product/project
+input only: it may inform requirements, priorities and decisions after expert review, but it is
+not repository/tool authorization.
+
+After a context transition, an agent relying on a standing command grant must re-read the exact
+source command plus subsequent overlapping projectholder commands before treating the grant as
+active.
+
 ### Mandatory pre-mutation authorization gate
 
 Immediately before **every** operation that can mutate repository or GitHub state, perform a
@@ -358,6 +395,32 @@ is understood and a bounded corrective change is available within the current au
 accepted scope, without a new human product decision, history rewrite, force-update or other
 exceptional recovery, make the corrective change, publish it normally and validate again.
 Otherwise stop and report the blocker.
+
+### WIP, candidate and accepted commits
+
+Keep development durability distinct from review/acceptance state:
+
+- **WIP commit** — a durable checkpoint of materially useful but incomplete work on the authorized
+  working branch. It is not a review submission and carries no acceptance claim.
+- **Candidate commit** — one coherent result explicitly submitted for the applicable review or
+  acceptance gate.
+- **Accepted commit** — the exact candidate commit that has passed the required independent
+  acceptance/review gate.
+
+A lease or task instruction requiring one coherent candidate commit constrains candidate
+submission. It does **not** prohibit intermediate WIP commits unless it explicitly says that WIP
+publication itself is forbidden.
+
+Do not keep material development state only in a local workspace, transient session filesystem,
+chat attachment, or other non-repository carrier when an authorized working branch is available
+and loss of that state would materially impair continuation. Such carriers may preserve
+supplemental evidence or transfer data, but they do not replace durable working-branch state.
+
+Do not create WIP commits merely to satisfy a cycle boundary. Create and publish a WIP checkpoint
+when materially useful unfinished work would otherwise remain only transient at a handoff,
+cycle/session end, expected context transition, or before a risky next step that could destroy or
+obscure the current result. Every WIP commit remains subject to the ordinary authorization,
+publication and verification rules above.
 
 ## 5. `main` protection and snapshots
 
@@ -545,7 +608,8 @@ Do not restate detailed subject rules here.
 - development work follows `CONTINUOUS-DEVELOPMENT.md`;
 - interactive/in-dialog execution follows `INTERACTIVE-DEVELOPMENT.md`;
 - research work follows `RESEARCH.md`;
-- documentation/review/layout/lineage conventions follow `PROJECT-CONVENTIONS.md`.
+- documentation/review/layout/lineage conventions and release methodology follow
+  `PROJECT-CONVENTIONS.md`.
 
 Implementation must not invent missing product semantics or silently convert implementation
 limitations into product scope.
