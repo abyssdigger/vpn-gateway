@@ -80,7 +80,7 @@ transfer item in this ledger.
 
 ## T-002 — managed Device demand/lifecycle core
 
-**Status:** in progress — `A.013 ManagedDeviceDemandCalculator`, `A.012 ManagedDeviceManager`, `D.001 ManagedVPNAdapter`, `D.002 WireGuardPeerManager` and `D.003 WireGuardPeerOwnershipEnforcer` transferred; remaining Space/C.004 integration areas pending
+**Status:** transferred
 
 ### Source areas
 
@@ -109,34 +109,23 @@ All source areas are from
   `eb6a85de46804fb545b815a5ac6c496cf4ca2129`.
 - `D.003 WireGuardPeerOwnershipEnforcer` -> target commit
   `5edf5219eae5dc5856506f623aa6df924da53f14`.
+- STACK managed lifecycle integration, `VPN external ends` dual-ownership integration and
+  the managed-lifecycle delta of `C.004 VPNPathAdapter` -> target commit
+  `00ccd3d3611cc4eb0dddddabeb641e4ab2cd0a3f`.
 - Component architecture text was preserved as implemented; adaptations are limited to
   current requirement trace/materialization references plus explicit notes for requirement
   gaps introduced after the implemented DM revision.
 
-### Planned target placement
+### Completed target placement
 
-- STACK:
-  - add `@ManagedDeviceManager`;
-  - place `ManagedDeviceDemandCalculator` under `ManagedDeviceManager` as its pure
-    calculation machinery;
-  - add managed Device lifecycle state and required cross-Space interactions.
-
-- Annex A:
-  - `A.012 ManagedDeviceManager` remains the lifecycle/reclaim owner for explicitly
-    managed Devices;
-  - `A.013 ManagedDeviceDemandCalculator` remains the pure structural demand calculator.
-
-- VPN external ends / Annex D:
-  - add `D.001 ManagedVPNAdapter` as the generic managed-VPN realization boundary;
-  - extend the Space from external-only VPN ownership to explicit external vs managed
-    ownership modes;
-  - add managed VPN base realization and A.012 -> D.001 -> VPNChannel interactions.
-
-- `C.004 VPNPathAdapter`:
-  - preserve independent fresh observation/binding responsibility;
-  - change only the ownership statement that currently assumes all VPN provisioning is
-    external, so that C.004 remains outside provisioning whether the VPN instance is managed
-    externally or by D.001.
+- STACK now contains `@ManagedDeviceManager`, `ManagedDeviceDemandCalculator`,
+  managed Device lifecycle state and the required lifecycle/realization interactions.
+- `VPN external ends` now represents explicit external vs managed ownership, exposes
+  D.001/D.002/D.003 residents/APIs/artifacts and their cross-Space interactions.
+- `C.004 VPNPathAdapter` remains observation-only while allowing fresh endpoint-presence
+  observation to feed managed lifecycle demand before and after D.001 mutation.
+- The final integration was materialized by
+  `00ccd3d3611cc4eb0dddddabeb641e4ab2cd0a3f`.
 
 ### Current requirement mapping identified so far
 
@@ -276,6 +265,17 @@ itself infer alternatives from duplicate exact subnets.
 10. Preserve D.003 as the generic exact `AllowedIPs` complete-state Enforcer. Remap its old
     R8/R7 trace to current `VPNG-U003-R5*` without importing D.002 selection policy into it;
     no separate D.003 refactor gap is currently identified.
+11. Preserve C.004 as observation-only. Provisioning belongs either to external VPN integration
+    or D.001 for an explicitly managed Device; C.004 only supplies fresh endpoint facts and
+    re-verifies normal binding after lifecycle mutation.
+
+### Explicitly outside T-002
+
+The managed-Device configuration-normalization delta in `A.002 ConfigurationAdapter`
+(decisions 8–12 in the source DM architecture) is not part of T-002. It remains a separate
+transfer item because its old Profile-derived WireGuard group, numeric `warm_paths` rejection
+and reclaim-policy semantics require independent remapping to the current requirement/config
+model.
 
 ### Coverage finding resolved before A.013 transfer
 
