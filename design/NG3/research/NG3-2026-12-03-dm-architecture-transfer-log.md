@@ -31,7 +31,7 @@ Each transfer entry records:
 
 ## T-001 — requirement-trace and evidence methodology
 
-**Status:** in progress — source→target audit found dependent integration still missing in `A.004`, `A.007`, `C.001`, `C.008`, `A.008` and `A.001`; `A.004` now transferred  
+**Status:** transferred  
 **Source:** `design/NG3/architecture-ng.md` §§2.9, 2.9.1 in
 `ng3-device-manager-main-integration-20261128@8bc85a5e0abdc457512e15b08b205a0ed7f0c6e4`  
 **Target:** `design/NG3/architecture-ng.md` §§2.9, 2.9.1 in
@@ -80,7 +80,7 @@ transfer item in this ledger.
 
 ## T-002 — managed Device demand/lifecycle core
 
-**Status:** transferred
+**Status:** in progress — source→target audit found dependent integration still missing in `A.007`, `C.001`, `C.008`, `A.008` and `A.001`; `A.004` now transferred
 
 ### Source areas
 
