@@ -797,7 +797,8 @@ resident/artifact/interaction или component spec; активный structured
 
 Внутренняя control-plane среда VPN-GATE. Здесь живут semantic Engines и Machinery,
 которые принимают/нормализуют intent, поддерживают текущую payload-policy проекцию,
-планируют наблюдение availability, оркестрируют bounded lifecycle и собирают truthful
+управляют явно переданным продукту lifecycle Devices, планируют наблюдение availability,
+оркестрируют bounded lifecycle и собирают truthful
 runtime status. STACK не является data-plane network namespace: воздействие на сетевую
 реальность выполняется через API соседних Spaces.
 
@@ -811,6 +812,7 @@ API
     @ProtectiveModeManager.request_inactive(source, ...) — снять запрос только данного source; gate может быть снят лишь когда других active sources нет и normal release precondition подтвержден.
     @ProtectiveModeManager.current_state(∅) — вернуть текущий набор request sources и confirmed / problem protective state.
     @ConfigurationAdapter.normalize(...) — принять внешнее configuration representation и вернуть validated normalized domain intents.
+    @ManagedDeviceManager.<current managed Device realization> — предоставить подтвержденное текущее состояние явно управляемого Device, включая базовое и integration-specific поколения.
     @RuntimeStatusAgent.<current snapshot publication> — предоставить текущую user-facing status projection.
     @RuntimeStatusTextRenderer.render(snapshot) — получить обязательный compact human-readable Devices/Profiles report; delivery surface остаётся заменяемой.
 
@@ -822,9 +824,11 @@ Residents
 3. `PayloadTrafficManager` *Manager текущей semantic payload-policy среды: structural intent, binding projection, availability confirmation и effective path order.*
     1. `PayloadPolicyCalculator` *Pure Calculator structural payload policy из normalized intent и уже подтвержденных внешних фактов.*
     2. `AvailabilityPriorityCalculator` *Pure Calculator effective path order из current membership, availability problem state, active path и reserve semantics.*
-4. `@ProtectiveModeManager` *Manager явного защитного режима продукта: владеет запрошенным/подтвержденным состоянием режима, continuous confirmation и безопасным выходом.*
-5. `AvailabilityProbeAgent` *Agent ongoing availability observation; планирует bounded checks и публикует normalized evidence, но не управляет наблюдаемой внешней доступностью.*
-6. `@RuntimeStatusAgent` *Agent current-only status composition из authoritative owner snapshots; не актуирует наблюдаемые domains.*
+4. `@ManagedDeviceManager` *Manager жизненного цикла только тех Devices, управление VPN которых явно передано VPN-GATE; владеет потребностью в базовой VPN-реализации и ее подтвержденным поколением.*
+    1. `ManagedDeviceDemandCalculator` *Pure Calculator совокупной структурной потребности в managed Devices из нормализованного намерения и свежо наблюдаемого присутствия путей; не выполняет lifecycle mutation.*
+5. `@ProtectiveModeManager` *Manager явного защитного режима продукта: владеет запрошенным/подтвержденным состоянием режима, continuous confirmation и безопасным выходом.*
+6. `AvailabilityProbeAgent` *Agent ongoing availability observation; планирует bounded checks и публикует normalized evidence, но не управляет наблюдаемой внешней доступностью.*
+7. `@RuntimeStatusAgent` *Agent current-only status composition из authoritative owner snapshots; не актуирует наблюдаемые domains.*
     1. `@RuntimeStatusTextRenderer` *Direct Calculator, чисто преобразующий RuntimeStatusSnapshot в нормативный compact Devices/Profiles text report.*
 
 Artifacts
@@ -838,7 +842,8 @@ Artifacts
 3. `availability observation context` *(observed, managed)* — current requested subjects, cadence, bounded in-flight identities/generation tokens и diagnostics `AvailabilityProbeAgent`.
 4. `controller ownership/readiness session` *(observed, managed)* — bounded procedural lifecycle state, включая retained single-controller ownership и текущий READY/cleanup result. Его наличие не превращает lifecycle в Engine.
 5. `protective mode state` *(observed, managed)* — current source-scoped request set и confirmed/problem projection public protective mode; подтвержденный active state требует exact `Private network.protective payload gate state`.
-6. `runtime status snapshot` *(observed, managed)* — current-only composition authoritative snapshots; не event history и не system-of-record.
+6. `managed Device lifecycle state` *(observed, managed)* — текущая потребность в явно управляемых Devices, желаемое поколение их базовой VPN-конфигурации и подтвержденная базовая VPN-реализация; состояние внешне управляемых Devices здесь не хранится.
+7. `runtime status snapshot` *(observed, managed)* — current-only composition authoritative snapshots; не event history и не system-of-record.
 
 Interactions
 
@@ -856,7 +861,15 @@ Interactions
 | `@ProductLifecycleControl` | establish/remove ordinary-side managed boundary through the same current lifecycle transaction | `Ordinary-side transition.@ManagedNetworkEnvironmentLifecycle` |
 | `@ProductLifecycleControl` | converge/cleanup enabled host-side contribution | `VPN-GATE-managed host state.@HostRoutingContribution` |
 | `@ProductLifecycleControl` | activate/cleanup desired lower network policy | `Private network.@NetworkPolicyAdapter` |
+| `@ProductLifecycleControl` | при остановке продукта потребовать отсутствие всех управляемых Devices и дождаться подтвержденной очистки до уничтожения Private network | `@ManagedDeviceManager` |
 | `accepted normalized intent` | current structural inputs | `PayloadTrafficManager` |
+| `accepted normalized intent` | явное намерение управлять Device; отсутствие означает внешнее владение | `@ManagedDeviceManager` |
+| `PayloadTrafficManager` | текущая проекция, подтверждающая отсутствие зависимого использования Device политикой полезного трафика | `@ManagedDeviceManager` |
+| `@ManagedDeviceManager` | привести к требуемому состоянию и наблюдать явно принадлежащую VPN-GATE базовую VPN-реализацию | `VPN external ends.@ManagedVPNAdapter` |
+| `@ManagedDeviceManager` | хранить и обновлять подтвержденное поколение базовой реализации | `managed Device lifecycle state` |
+| `@ManagedDeviceManager` | подтвержденная базовая реализация и нормализованный набор пиров | `VPN external ends.@WireGuardPeerManager` |
+| `VPN external ends.@WireGuardPeerManager` | подтвержденное/problem состояние пиров и поколение реализации | `@ManagedDeviceManager` |
+| `@ManagedDeviceManager` | текущая реализация Device, включая integration-specific generation | `PayloadTrafficManager` / `AvailabilityProbeAgent` / `@RuntimeStatusAgent` |
 | `PayloadTrafficManager` | calculate structural semantic projection | `PayloadPolicyCalculator` |
 | `PayloadTrafficManager` | calculate effective availability-dependent ordering | `AvailabilityPriorityCalculator` |
 | `PayloadTrafficManager` | observe/verify current endpoint bindings | `Private network.@VPNPathAdapter` |
@@ -882,10 +895,10 @@ Findings
    now required by `VPNG-M001-R2.R2.*` and is owned by `RuntimeStatusTextRenderer`.
    The delivery mechanism remains replaceable: current alpha may publish `status.txt` beside
    `status.json`, but neither path is thereby a stable product API.
-2. `Lifecycle decomposition` — current procedural startup directly composes lower lifecycle,
-   host contribution and policy activation. No accepted need justifies a `LifecycleManager`;
-   decomposition should happen only where lower Space boundaries now expose independent
-   Machinery contracts.
+2. `Граница жизненного цикла управляемого Device` — `VPNG-U001-R1.R5*` создает
+   потребность в долгоживущем Manager, но только для явно управляемых Devices.
+   Общий порядок запуска и остановки продукта остается процедурной Machinery A.001 и не
+   заменяется глобальным lifecycle Manager.
 
 Component diagram
 
@@ -1173,30 +1186,41 @@ Component diagram
 
 # VPN external ends
 
-Внешняя по отношению к core VPN-GATE VPN-среда: administrator-provisioned VPN channels,
-их protocol-specific runtime/session semantics и обращенные к `Private network`
-data-plane endpoints. Physical placement не задает ownership: Release-1 OpenVPN process
-может выполняться внутри managed network namespace, оставаясь resident'ом этого Space,
-потому что VPN-specific configuration/session lifecycle принадлежат external integration.
+VPN-специфичная среда по другую сторону общих смыслов Device/Profile. Она содержит как
+внешне подготовленные VPN-каналы, так и реализации, управление которыми явно передано VPN-GATE.
+Физическое размещение не задает владение: один VPN-процесс может выполняться внутри
+управляемом network namespace, оставаясь в этом Space. Владение его конфигурацией и жизненным
+циклом определяется только явным режимом конкретного Device.
 
 API
 
     @VPNChannel[].<vpn-interface endpoint> — bidirectional IP endpoint текущей VPN channel generation, доступный `Private network`.
     @VPNChannel[].<transport provenance> — optional integration-proven transport endpoint fact; отсутствует, если supported integration не умеет доказать его без inference.
     @VPNChannel[].<path route realization> — integration-specific capability, которая для exact verified PathBinding дает допустимую current Linux route shape (endpoint/gateway/onlink) без generic inference.
+    @ManagedVPNAdapter.converge_present(desired_base) — для явно управляемого Device привести принадлежащую базовую VPN-конфигурацию/экземпляр к desired generation и fresh-confirm результат.
+    @ManagedVPNAdapter.converge_absent(device_id) — удалить только принадлежащую VPN-GATE базовую VPN-реализацию и fresh-confirm отсутствие.
+    @ManagedVPNAdapter.observe(device_id) — fresh-observe exact owned base realization без неявного adoption внешнего экземпляра.
+    @WireGuardPeerManager.<current realization publication> — публиковать confirmed/problem peer-realization с поколением, не меняющим LogicalPathId.
+    @WireGuardPeerOwnershipEnforcer.converge(desired) — bounded converge полного desired AllowedIPs peer-owner state с fresh verification.
 
 Residents
 
-1. `@VPNChannel[]` *Administrator-provisioned VPN integration instance. В Release 1 supported OpenVPN/systemd shape использует отдельный stack-specific service, policy-neutral VPN configuration и создает current VPN data-plane endpoint внутри managed network domain.*
+1. `@VPNChannel[]` *Конкретный экземпляр поддерживаемой VPN-интеграции. Он может оставаться полностью внешне управляемым либо, после явного включения управления для Device, иметь базовую реализацию под управлением VPN-GATE.*
+2. `@ManagedVPNAdapter` *Direct Adapter от нормализованного контракта управляемого Device к подготовке, запуску, остановке и свежему подтверждению базовой реализации конкретной VPN-технологии.*
+3. `@WireGuardPeerManager` *Manager изменяемого владения общим префиксом для управляемого WireGuard: наблюдает пригодность пиров, выбирает текущего владельца и публикует подтвержденное поколение реализации.*
+    1. `@WireGuardPeerOwnershipEnforcer` *Direct Enforcer полного требуемого состояния владельца в `AllowedIPs`; не выбирает пира и не планирует проверки.*
 
 Artifacts
 
-1. `VPN-specific configuration` — administrator-owned protocol configuration; VPN-GATE не переписывает и не превращает ее в Device/Profile policy.
-2. `VPN channel runtime/session state` — external VPN implementation state, включая process/cgroup/session lifecycle. Для supported Release-1 service им управляет systemd, а не VPN-GATE process supervisor.
+1. `VPN-specific configuration` — конфигурации конкретной VPN-технологии. Для внешнего Device она остается принадлежащей администратору; для явно управляемого Device VPN-GATE владеет только своим точно ограниченным экземпляром/путем конфигурации и не превращает его содержимое в Device/Profile policy.
+2. `VPN channel runtime/session state` — состояние процесса/службы/сессии VPN. Внешний режим оставляет его внешнему lifecycle owner; режим управления VPN-GATE допускает изменение только через D.001 и только в пределах явно принятого области владения Device.
 3. `VPN endpoint generation` *(observed by VPN-GATE)* — current concrete interface generation, которую channel предоставляет в `Private network`; identity включает фактическую interface generation и не наследуется same-name replacement автоматически.
 4. `remote path availability property` *(observed)* — внешнее сетевое свойство, которое активные checks пытаются наблюдать относительно configured normalized criterion/target; VPN-GATE его не актуирует.
 5. `transport endpoint provenance` *(optional, observed)* — доказанный integration-specific transport fact exact current channel generation; не выводится из interface name/peer/ambient routes.
 6. `path route-realization capability` — integration-specific available capability/contract, связывающая exact verified PathBinding с route next-hop semantics. Для доказанной direct-device integration результат имеет `gateway=none`, `onlink=false`, `dev=current endpoint`; эта форма не переносится автоматически на другие integrations.
+7. `managed VPN base realization` *(observed, managed)* — подтвержденное D.001 состояние принадлежащих VPN-GATE protocol configuration + service/session generation; успешная команда сама по себе таким состоянием не является.
+8. `WireGuard peer readiness properties` *(observed)* — техническая пригодность отдельных configured peer members, наблюдаемая через их постоянные in-tunnel probe /32; это не Profile business availability.
+9. `WireGuard peer realization` *(observed, managed)* — exact подтвержденное состояние владельца общего префикса и поколение реализации для одного текущего управляемого `wg0`; изменение владельца или базового поколения инвалидирует прежний контекст поколения.
 
 `VPN endpoint inventory` не дублируется здесь: это локальная fresh observation projection
 в `Private network`. Аналогично availability confirmation/hysteresis принадлежат STACK,
@@ -1208,6 +1232,15 @@ Interactions
 | --- | --- | --- |
 | `Operator.OperatorClient` | provision VPN-specific configuration / stack-specific service integration | `@VPNChannel[]` |
 | `Ambient host and external world.@systemd` | start/stop/restart explicitly bound supported VPN service/cgroup | `@VPNChannel[]` |
+| `STACK.@ManagedDeviceManager` | desired managed base realization / cleanup | `@ManagedVPNAdapter` |
+| `@ManagedVPNAdapter` | create/update/stop only explicitly owned protocol configuration and service/session | `@VPNChannel[]` / `managed VPN base realization` |
+| `STACK.PayloadTrafficManager` | confirmed current PathBinding for managed wg0 | `@WireGuardPeerManager` |
+| `STACK.@ManagedDeviceManager` | confirmed managed WireGuard base realization / desired peer set | `@WireGuardPeerManager` |
+| `@WireGuardPeerManager` | materialize distinct peer-probe precondition | `Private network.@NetworkPolicyAdapter` |
+| `@WireGuardPeerManager` | execute one exact peer-specific /32 check | `Private network.@ActiveProbeDriver` |
+| `@WireGuardPeerManager` | converge selected shared-prefix owner | `@WireGuardPeerOwnershipEnforcer` |
+| `@WireGuardPeerOwnershipEnforcer` | fresh observe / complete-state wg set / fresh verify | `WireGuard peer realization` |
+| `@WireGuardPeerManager` | опубликовать подтвержденное/problem состояние и поколение реализации | `STACK.@ManagedDeviceManager` |
 | `@VPNChannel[]` | maintain protocol-specific runtime/session | `VPN channel runtime/session state` |
 | `@VPNChannel[]` | realize current concrete endpoint generation | `VPN endpoint generation` |
 | `Private network.@VPNPathAdapter` | fresh observe / verify current endpoint identity | `@VPNChannel[].<vpn-interface endpoint>` |
@@ -1218,37 +1251,39 @@ Interactions
 | `STACK.AvailabilityProbeAgent` via `Private network.@ActiveProbeDriver` | configured active observation | `remote path availability property` |
 | `Ambient host and external world.@systemd` | supported deployment stop removes bound process/cgroup and endpoint before managed-domain teardown | `VPN channel runtime/session state` / `VPN endpoint generation` |
 
-Release-1 support boundary: OpenVPN/systemd является текущим evidence-backed onboarding
-mechanism. Дополнительная VPN technology не считается supported только из-за похожего
-interface shape; ее integration contract требует отдельного applicability evidence либо
-reviewed equivalence. Physical placement process/interface внутри managed netns при этом не
-переносит VPN-specific configuration/session ownership в `Private network`.
+Release-1 support boundary сохраняется без изменения: существующие внешне управляемые
+OpenVPN/systemd и другие опубликованные интеграции не становятся управляемыми автоматически.
+Новый D.001 применяется только после явного включения управления для Device. Поддержка управляемой конкретной
+VPN technology требует собственного integration contract и applicability evidence; общий
+interface shape не дает такого права. `EV-00050` подтверждает нижний WireGuard-механизм
+peer ownership, но не определяет пользовательский формат секретов или реализацию диспетчера служб D.001.
 
 Component diagram
 
 ```text
-+---------------- Operator ----------------+   +------ Ambient host ------+
-| VPN-specific provisioning               |   | @systemd lifecycle API  |
-+----------------+-------------------------+   +------------+-------------+
-                 |                                          |
-                 v                                          v
-+----------------+-------------------------------------------------------+
-|                          VPN external ends                              |
-|                                                                         |
-| @VPNChannel[]                                                           |
-|      +--> [VPN-specific configuration]                                  |
-|      +--> [VPN runtime/session state]                                   |
-|      +--> [remote availability property]                                |
-|      |                                                                  |
-|      +---- @<vpn-interface endpoint> ------------------+                 |
-|      +---- @<transport provenance>                     |                 |
-|      +---- @<path route realization>                   |                 |
-+--------------------------------------------------------|----------------+
-                                                         | tunneled IP
-                                                         v
-+--------------------------------------------------------+----------------+
-| Private network  [ @VPN-side IP handoff / @VPNPathAdapter / probe API ]|
-+-------------------------------------------------------------------------+
++----------------------------- STACK --------------------------------+
+| ManagedDeviceManager        PayloadTrafficManager / ProbeAgent     |
++-----------+--------------------------+------------------------------+
+            |                          ^
+            v                          | realization generation
++-----------+--------------------------+------------------------------+
+|                       VPN external ends                             |
+|                                                                     |
+| @ManagedVPNAdapter --> @VPNChannel[] --> [base realization]        |
+|                              |                                      |
+|                              +--> [vpn-interface endpoint]          |
+|                                                                     |
+| @WireGuardPeerManager                                                |
+|      | peer probes --> Private network.@ActiveProbeDriver           |
+|      +--> @WireGuardPeerOwnershipEnforcer                           |
+|              +--> [WireGuard peer realization + generation]        |
++------------------------------+--------------------------------------+
+                               |
+                               | tunneled IP
+                               v
++------------------------------+--------------------------------------+
+| Private network: @VPNPathAdapter / policy / probe execution         |
++---------------------------------------------------------------------+
 ```
 
 # VPN-GATE-managed host state
@@ -2530,6 +2565,9 @@ endpoint внутри Private network. Он наблюдает/проверяе�
 - `VPNG-U001-R1.R3.R4.R3` — [`full`]
 - `VPNG-U001-R1.R3.R4.R3.R1` — [`full`]
 - `VPNG-U001-R1.R3.R4.R4` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R2` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R3` — [`full`]
+- `VPNG-U001-R1.R3.R1.R2.R2.R6` — [`full`]
 - `VPNG-D001-R1.R1.R3` — [`full`]
 - `VPNG-D001-R1.R1.R5` — [`full`]
 
@@ -2541,7 +2579,7 @@ API
 Architectural decisions
 
 1. `Observation, not provisioning`
-   *Adapter только наблюдает и проверяет уже существующий endpoint. Создание VPN session, credentials, protocol configuration и помещение endpoint в Private network принадлежат внешней VPN integration/admin side.*
+   *Adapter только наблюдает и проверяет уже существующий endpoint. Создание VPN session, credentials, protocol configuration и помещение endpoint в Private network принадлежат либо внешней VPN integration/admin side, либо D.001 для явно управляемого Device; сам C.004 provisioning не выполняет.*
 
 2. `Fresh authoritative observation`
    *Каждое observation получает новый полный snapshot relevant endpoint inventory. Periodic timer является только wakeup mechanism; cache/generation registry не становится source of truth.*
@@ -2569,6 +2607,22 @@ Architectural decisions
 
 10. `Binding is not route realization`
    *`VPNPathAdapter` доказывает current concrete endpoint, но не угадывает Linux `gateway/onlink`. Exact route realization предоставляет отдельная capability supported integration contract в `VPN external ends`; generic `NetworkPolicyAdapter` только потребляет этот уже доказанный lower fact. Direct-device realization является одной explicit integration capability, а не универсальным свойством bound interface.*
+
+11. `Fresh presence observation может предшествовать lifecycle demand`
+   *`observe_device_endpoints(...)` может использоваться как свежий read-only вход для расчета числа уже присутствующих Profile-eligible endpoints до A.012. Такое наблюдение не создает `PathBinding`, не меняет retained binding state и не становится lifecycle owner; после возможной D.001 mutation обычный binding postcondition подтверждается новым observation.*
+
+**Evidence:** `EV-00300`
+
+**Материализация:** C.004 получает fresh inventory как для обычного binding, так и для
+read-only demand observation до A.012 и между ordinary/reserve attempts. Alpha использует
+tentative binding projection, не сохраняя ее next state; normal binding после lifecycle
+mutation выполняется заново. Release guard сверяет exact current binding generations с
+подтвержденной replacement policy. Локальные обязанности C.004 по
+`VPNG-U001-R1.R3.R1.R2.R2.R2`, `VPNG-U001-R1.R3.R1.R2.R2.R3` и
+`VPNG-U001-R1.R3.R1.R2.R2.R6` materialized полностью [`full`]: fresh structural endpoint
+observation и exact binding identity/generation до и после lifecycle mutation. Выбор и
+actuation demand принадлежат A.013/A.012; использование наблюдений подтверждено
+EV-00300/EV-00310.
 
 ## [C.005] ForwardingGate
 
