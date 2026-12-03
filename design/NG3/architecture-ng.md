@@ -1990,7 +1990,7 @@ Agent, составляющий truthful current user-facing status из authori
 - `VPNG-D001-R1.R1.R5` — [`full`]
 - `VPNG-D001-R3.R1.R1` — [`full`]
 
-**Материализация:** release version читается из канонического корневого `VERSION` и входит в текущий A.008 snapshot; alpha/release presentation публикует ее и в JSON, и в compact text status.
+**Материализация:** release version читается из канонического корневого `VERSION` и входит в текущий A.008 snapshot; alpha/release presentation публикует ее и в JSON, и в compact text status. Тот же current snapshot принимает `ManagedDeviceRealization` от A.012 и сохраняет для каждого явно управляемого Device желаемое и подтвержденное поколения базовой VPN-реализации, confirmed state и problem/waiting state; A.008 не выводит эти значения из configuration intent самостоятельно. Snapshot также принимает authoritative `WireGuardPeerRealization` от D.002 — current realization ownership, D.002 generation и problem state — как отдельную typed projection; это состояние входит в semantic snapshot/JSON, но не расширяет нормативную compact-text grammar A.009 автоматически. Alpha подает результат каждого состоявшегося D.002 trigger в A.008; если новый D.002 trigger не состоялся из-за broader D.001/C.001 failure, прежняя projection удаляется и поле помечается unknown. Локальная D.002 problem переводит runtime в DEGRADED, сохраняя уже подтвержденные unrelated effective/availability projections. Current configured intent дополнительно сохраняет normalized `warm_paths`; `managed_profile_demands` — отдельная диагностическая A.013 projection из последнего подтвержденного normal binding (повторно вычисляется после selective release, unknown/null при неподтвержденном normal binding). A.008 не выводит из нее фактический actuation: последний принятый A.012 desired set и его подтвержденные реализации остаются в `managed_device_realizations`. Managed lifecycle problem также сохраняет независимую подтвержденную effective policy в DEGRADED. **Evidence:** `EV-00220`, `EV-00240`, `EV-00300`.
 
 API
 
@@ -2016,6 +2016,15 @@ Architectural decisions
 
 6. `No hidden Profile verdict model`
    *Более сильный aggregated ProfileState не вводится без отдельного requirement; current status достаточно truthful composition существующих owner projections.*
+
+7. `Наблюдаемость reclaim не подменяет structural demand`
+   *A.008 принимает normalized release policy, отдельную A.013 per-Profile structural target/presence/deficit projection и отдельную подтвержденную A.012 survivor/retirement projection. Для managed Device независимыми facts являются accepted policy, selected/retained realization, current-use protection (confirmed/none/unknown), retirement eligibility/reason и действующее desired/confirmed generation/problem state. Не выводить единственного structural owner среди нескольких равноценных covers и не изображать отсутствие structural demand как confirmed absence. Эти сведения являются вкладом в существующие `VPNG-M001-R2.R1*` observability obligations, а не отдельным lifecycle requirement: A.008 только составляет truthful status из authoritative owner projections и не вычисляет demand, release eligibility или actuation самостоятельно. В принятой реализации #41 normalized release policy, отдельные truthful reclaim reasons, realization intent basis и payload eligibility материализованы. Current A.013 status использует допущенную lifecycle-ёмкость: external bindings и только exact C.004/D.001 managed bindings; raw all-interface pre-prune observation сохраняется внутри evidence/plan. Fresh status после F2 не разрешает новый retirement.*
+
+**Current-model note:** реализованная D.002 status projection исторически описывала
+Profile-derived group owners. После refactor D.002 тот же status boundary должен представлять
+актуальную realization новой exact-subnet модели и ее generation/problem state, не закрепляя
+старые recoverable groups как текущую product architecture. A.008 остается presentation/
+composition boundary и не определяет структуру D.002 realization.
 
 ## [A.009] RuntimeStatusTextRenderer
 
