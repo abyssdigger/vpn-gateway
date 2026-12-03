@@ -1729,7 +1729,7 @@ semantic Device/Profile/binding/policy/availability contracts.
 - `VPNG-D001-R1.R1.R3.R2` — [`full`]
 - `VPNG-D001-R1.R1.R5` — [`full`]
 
-**Current managed-configuration remainder:** перенесенная DM-реализация использует более ранний
+**Материализация:** перенесенная DM-реализация использует более ранний
 configuration contract. Явное управление задается наличием `managed_vpn`, а не текущим
 `managed = true|false`; `keep_present` отсутствует; `peer_balancing` отсутствует;
 peer order/reserve принадлежат Profile-derived recoverable group, а не WireGuard Device/peer;
@@ -2286,10 +2286,7 @@ control surface; отдельный audit worker с конечной cadence fre
 normal reconciliation, заново подтверждает обычное desired/runtime состояние и сохраняет/
 восстанавливает protective block при неподтвержденном выходе.
 
-**Evidence:** `EV-00030`;
-`tests/integration_protective_mode_manager.py`;
-`tests/integration_protective_mode_runtime.py`;
-`release/0.1.0/qa/release_deployment_qa.py`.
+**Evidence:** `EV-00030`.
 
 API
 
@@ -3530,7 +3527,8 @@ Manager continuous ownership отдельно включенной authoritative
 - `VPNG-U001-R5.R2.R3` — [`full`]
 - `VPNG-U001-R5.R2.R3.R2` — [`full`]
 
-**Constrained by:** `VPNG-U001-R5.R2.C1`
+**Constrained by:**
+- `VPNG-U001-R5.R2.C1`
 
 **Evidence:** `EV-00040`.
 
@@ -3571,7 +3569,8 @@ Bounded Enforcer одного composite aggressive postcondition. Он не вы
 - `VPNG-U001-R5.R2.R3` — [`full`]
 - `VPNG-U001-R5.R2.R3.R1` — [`full`]
 
-**Constrained by:** `VPNG-U001-R5.R2.C1`
+**Constrained by:**
+- `VPNG-U001-R5.R2.C1`
 
 **Evidence:** `EV-00040`.
 
