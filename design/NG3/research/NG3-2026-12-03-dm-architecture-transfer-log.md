@@ -80,7 +80,7 @@ transfer item in this ledger.
 
 ## T-002 — managed Device demand/lifecycle core
 
-**Status:** in progress — `A.013 ManagedDeviceDemandCalculator`, `A.012 ManagedDeviceManager`, `D.001 ManagedVPNAdapter` and `D.002 WireGuardPeerManager` transferred; remaining D.003/Space/C.004 integration areas pending
+**Status:** in progress — `A.013 ManagedDeviceDemandCalculator`, `A.012 ManagedDeviceManager`, `D.001 ManagedVPNAdapter`, `D.002 WireGuardPeerManager` and `D.003 WireGuardPeerOwnershipEnforcer` transferred; remaining Space/C.004 integration areas pending
 
 ### Source areas
 
@@ -88,6 +88,8 @@ transfer item in this ledger.
 - `A.013 ManagedDeviceDemandCalculator`;
 - `A.012 ManagedDeviceManager`;
 - `D.001 ManagedVPNAdapter`;
+- `D.002 WireGuardPeerManager`;
+- `D.003 WireGuardPeerOwnershipEnforcer`;
 - the managed-lifecycle-related delta of `C.004 VPNPathAdapter`;
 - the corresponding `VPN external ends` ownership/API/Artifact/Interaction changes.
 
@@ -105,6 +107,8 @@ All source areas are from
   `140ad8bc1208271bf6b35f7c85de7e1aa70be575`.
 - `D.002 WireGuardPeerManager` -> target commit
   `eb6a85de46804fb545b815a5ac6c496cf4ca2129`.
+- `D.003 WireGuardPeerOwnershipEnforcer` -> target commit
+  `5edf5219eae5dc5856506f623aa6df924da53f14`.
 - Component architecture text was preserved as implemented; adaptations are limited to
   current requirement trace/materialization references plus explicit notes for requirement
   gaps introduced after the implemented DM revision.
@@ -225,6 +229,24 @@ selection internal to the Device, uses Device-level peer order/reserve, and unde
 explicit refactor gaps. Current `VPNG-U003-R5.R6` and `VPNG-U003-R5.R10` are not covered
 by the transferred D.002 implementation.
 
+#### D.003 WireGuard AllowedIPs ownership enforcement
+
+The transferred requirement basis is:
+
+- `VPNG-U003-R5` — local D.003 edge is currently [`partial`];
+- `VPNG-U003-R5.R2` — [`partial`];
+- `VPNG-U003-R5.R3` — [`full`];
+- `VPNG-U003-R5.R4` — [`full`];
+- `VPNG-U003-R5.R5` — [`full`].
+
+D.003 remains a lower complete-state Enforcer: it consumes an already computed
+`peer -> AllowedIPs` desired projection, applies it, and fresh-confirms the exact result.
+It does not choose peers, interpret Profile policy, own reserve/order semantics, or decide
+availability. Therefore the old recoverable-group model is not embedded in its API contract;
+the current subnet-derived D.002 replacement can reuse this mechanism. The `R5.R2` edge is
+[`partial`] because D.003 materializes ownership of a supplied exact prefix but does not
+itself infer alternatives from duplicate exact subnets.
+
 ### Required adaptations from the DM architecture
 
 1. Do not carry forward the old `R7*` requirement links.
@@ -251,6 +273,9 @@ by the transferred D.002 implementation.
    only to the degree actually covered; keep the old Profile-derived group semantics visible
    and mark the subnet-model, Device-level order/reserve, single-probe and missing cooldown /
    independent outer failover differences as refactor gaps.
+10. Preserve D.003 as the generic exact `AllowedIPs` complete-state Enforcer. Remap its old
+    R8/R7 trace to current `VPNG-U003-R5*` without importing D.002 selection policy into it;
+    no separate D.003 refactor gap is currently identified.
 
 ### Coverage finding resolved before A.013 transfer
 
