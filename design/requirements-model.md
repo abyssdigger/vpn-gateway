@@ -87,9 +87,9 @@
 Это только presentation convention: отступ не является частью нормативной семантики.
 
 Пунктуация requirement-state синтаксиса не входит в имя label/link и поэтому не
-выделяется как code. В обычном Markdown-тексте моноширинно выделяются только константные имена/значения:
-[`open`], [`pending_closure`], [`closed`], [`rejected_closure`], [`postponed`], [`permanent`], [`non_arch`],
-[`decomposition`: `complete`], [`decomposition`: `incomplete`],
+выделяется как code. В обычном Markdown-тексте моноширинно выделяются только константные
+имена/значения, включая labels канонического requirement-status enum, значения
+[`decomposition`: `complete`] / [`decomposition`: `incomplete`] и имена
 [`decomp`: ...], [`unreal`: ...], [`broken`: ...]. Скобки, двоеточия, запятые,
 стрелки и конкретные ID/значения остаются обычным текстом. В fenced code block дополнительное
 inline-code выделение не требуется, потому что весь block уже моноширинный.
@@ -1584,12 +1584,13 @@ Evidence доказывает требование.
   [`decomposition`: `complete`] или [`decomposition`: `incomplete`];
 - cross-tree зависимости декомпозиции фиксируются рядом с заблокированным узлом ссылкой
   [`decomp`: <blocker> -> <pending|deblocker>];
-- каждый нормативный узел обязан иметь ровно один статус требования из взаимоисключающих
-  labels [`open`], [`pending_closure`], [`closed`], [`rejected_closure`], [`postponed`] или
-  [`permanent`];
+- каждый нормативный узел обязан иметь ровно один статус требования из канонического
+  взаимоисключающего requirement-status enum, определенного ниже;
   архитектурная закрытость фиксируется только [`closed`], [`postponed`] исключает
-  обязательство из текущего development/release frontier, а [`permanent`] задает
-  постоянно действующее обязательство без конечного architecture closure;
+  обязательство из текущего development/release frontier, [`permanent`] задает
+  постоянно действующее обязательство без конечного architecture closure, а [`non_arch`]
+  выводит узел из architecture-closure lifecycle, сохраняя его нормативную силу в собственной
+  области проекта;
 - requirement-документ не хранит ссылки на конкретные архитектурные решения: чтобы
   определить, чем закрыт нормативный узел, необходимо найти его стабильный ID в архитектурных
   документах;

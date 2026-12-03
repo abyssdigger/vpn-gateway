@@ -25,9 +25,9 @@ Constraint ancestry semantics.
 Canonical compact form:
 
 ```text
-- **[PRODUCT0001]** Basis | Statement [decomposition: complete|incomplete] [open|pending_closure|closed|rejected_closure|postponed|permanent|non_arch]       — primary R
-    - **[PRODUCT0001-R...]** Purpose | Statement [decomposition: complete|incomplete] [open|pending_closure|closed|rejected_closure|postponed|permanent|non_arch] — derived R
-        - **[PRODUCT0001-...C...]** Reason | Statement [decomposition: complete|incomplete] [open|pending_closure|closed|rejected_closure|postponed|permanent|non_arch] — C
+- **[PRODUCT0001]** Basis | Statement [decomposition: complete|incomplete] [<requirement-status>]       — primary R
+    - **[PRODUCT0001-R...]** Purpose | Statement [decomposition: complete|incomplete] [<requirement-status>] — derived R
+        - **[PRODUCT0001-...C...]** Reason | Statement [decomposition: complete|incomplete] [<requirement-status>] — C
 ```
 
 The normative tree is rendered as a real nested Markdown list: each requirement-tree level
@@ -41,14 +41,9 @@ source answering «откуда это требование взято?». For a
 **зачем**; for a constraint it answers **почему**. The part after `|` is the normative
 statement.
 
-Every normative Requirement/Constraint has exactly one requirement status:
-[`open`] means the accepted node is active but has no sufficient closure candidate yet;
-[`pending_closure`] means an architecture candidate exists but is not yet accepted;
-[`closed`] means it has been accepted as sufficient for the current scope;
-[`rejected_closure`] means the candidate failed acceptance;
-[`postponed`] means the accepted obligation is explicitly outside the current development/release frontier;
-[`permanent`] means the obligation remains continuously applicable and is not subject to finite architecture closure;
-[`non_arch`] means the normative node is outside the architecture-closure lifecycle while remaining normative in its own project scope.
+Every normative Requirement/Constraint has exactly one requirement status. The canonical
+requirement-status enum and the semantics of each status are defined only in
+`design/requirements-model.md`; this document uses those labels without redefining them.
 Requirements do not list the architectural decisions themselves; those are found by searching
 architecture documents for the requirement/constraint ID.
 
