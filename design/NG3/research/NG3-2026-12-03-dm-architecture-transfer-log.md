@@ -31,7 +31,7 @@ Each transfer entry records:
 
 ## T-001 — requirement-trace and evidence methodology
 
-**Status:** transferred  
+**Status:** in progress — source→target audit found dependent integration still missing in `A.004`, `A.007`, `C.001`, `C.008`, `A.008` and `A.001`; `A.004` now transferred  
 **Source:** `design/NG3/architecture-ng.md` §§2.9, 2.9.1 in
 `ng3-device-manager-main-integration-20261128@8bc85a5e0abdc457512e15b08b205a0ed7f0c6e4`  
 **Target:** `design/NG3/architecture-ng.md` §§2.9, 2.9.1 in
@@ -112,12 +112,21 @@ All source areas are from
 - STACK managed lifecycle integration, `VPN external ends` dual-ownership integration and
   the managed-lifecycle delta of `C.004 VPNPathAdapter` -> target commit
   `00ccd3d3611cc4eb0dddddabeb641e4ab2cd0a3f`.
+- `A.004 PayloadTrafficManager` managed-lifecycle / D.002 dependent integration -> target
+  commit `eb925803088c40320ae438fa1aa20c69b9f5297f`.
 - Component architecture text was preserved as implemented; adaptations are limited to
   current requirement trace/materialization references plus explicit notes for requirement
   gaps introduced after the implemented DM revision.
 
 ### Completed target placement
 
+A source→target audit after the first T-002 closure found that several dependent integration
+decisions had not yet been transferred. Therefore T-002 was reopened rather than treating the
+component/Space placement alone as complete.
+
+- `A.004 PayloadTrafficManager` now restores confirmed-current-use projection, separate
+  binding/managed-WireGuard realization generations, D.002 readiness dependency and the
+  boundary that payload/availability state does not create managed-Device presence demand.
 - STACK now contains `@ManagedDeviceManager`, `ManagedDeviceDemandCalculator`,
   managed Device lifecycle state and the required lifecycle/realization interactions.
 - `VPN external ends` now represents explicit external vs managed ownership, exposes
@@ -127,7 +136,40 @@ All source areas are from
 - The final integration was materialized by
   `00ccd3d3611cc4eb0dddddabeb641e4ab2cd0a3f`.
 
+### Remaining T-002 audit findings
+
+The following source DM integration areas remain to be transferred before T-002 may be closed
+again:
+
+- `A.007 AvailabilityProbeAgent` — D.002-generation-scoped availability evidence and
+  ownership-generation-before-evidence sequencing;
+- `C.001 NetworkPolicyAdapter` — separate peer technical probe owner and owner-scoped
+  readiness over the shared physical probe plane;
+- `C.008 ActiveProbeDriver` — reuse of the exact one-attempt physical probe contract for
+  peer-specific technical checks;
+- corresponding `Private network` interactions for D.002 peer probes;
+- `A.008 RuntimeStatusAgent` — managed Device / D.002 realization projections and reclaim
+  observability separation;
+- `A.001 ProductLifecycleControl` — implemented normal reconciliation / dependency-drain /
+  post-retirement fresh reconvergence composition.
+
 ### Current requirement mapping identified so far
+
+#### A.004 payload current-use / managed-WireGuard realization integration
+
+The transferred requirement basis is:
+
+- `VPNG-U001-R1.R3.R1.R2.R2.R7` — [`full`];
+- `VPNG-U001-R1.R5.R2.R1` — [`full`];
+- `VPNG-U001-R1.R5.R4.R1` — [`full`];
+- `VPNG-U003-R5` — [`partial`];
+- `VPNG-U003-R5.R3` — [`full`].
+
+A.004 restores the implemented confirmed-current-use projection consumed by A.012, while
+keeping structural lifecycle demand separate from traffic/availability. The old strict-policy
+current-use preference is retained as implemented detail but is not claimed as coverage of
+current `VPNG-U001-R1.R5.R4.R2`. D.002 realization generation remains a dependency of
+current payload/effective-state admission without turning individual peers into logical paths.
 
 #### A.013 structural demand
 
@@ -268,6 +310,9 @@ itself infer alternatives from duplicate exact subnets.
 11. Preserve C.004 as observation-only. Provisioning belongs either to external VPN integration
     or D.001 for an explicitly managed Device; C.004 only supplies fresh endpoint facts and
     re-verifies normal binding after lifecycle mutation.
+12. Preserve A.004 confirmed-current-use and D.002-generation dependency as implemented.
+    Remap old R7 reclaim coverage to current default-release uncertainty/use requirements;
+    do not claim current-use as required coverage of strict policy `VPNG-U001-R1.R5.R4.R2`.
 
 ### Explicitly outside T-002
 
