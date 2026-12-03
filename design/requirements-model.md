@@ -88,7 +88,7 @@
 
 Пунктуация requirement-state синтаксиса не входит в имя label/link и поэтому не
 выделяется как code. В обычном Markdown-тексте моноширинно выделяются только константные имена/значения:
-[`open`], [`pending_closure`], [`closed`], [`rejected_closure`], [`postponed`], [`permanent`],
+[`open`], [`pending_closure`], [`closed`], [`rejected_closure`], [`postponed`], [`permanent`], [`non_arch`],
 [`decomposition`: `complete`], [`decomposition`: `incomplete`],
 [`decomp`: ...], [`unreal`: ...], [`broken`: ...]. Скобки, двоеточия, запятые,
 стрелки и конкретные ID/значения остаются обычным текстом. В fenced code block дополнительное
@@ -1325,13 +1325,18 @@ Architecture coverage асимметрично относительно дере
 
 1. нормативная архитектура содержит точную ссылку на этот узел;
 2. узел имеет [`decomposition`: `complete`], имеет хотя бы одного непосредственного
-   нормативного child и каждый такой child architecturally covered.
+   нормативного child со статусом, отличным от [`non_arch`], и каждый непосредственный
+   нормативный child либо имеет [`non_arch`], либо architecturally covered.
 
 Следствия:
 
 - `complete leaf` может быть covered только точной архитектурной ссылкой;
+- child со статусом [`non_arch`] исключается из architecture-coverage aggregation:
+  он не создает coverage и не блокирует coverage parent; если после такого исключения у
+  parent не остается ни одного architecture-applicable child, parent не может получить
+  aggregate coverage только через детей;
 - `complete parent` может не дублироваться в архитектуре, если все его непосредственные
-  дети covered;
+  architecture-applicable дети covered;
 - `incomplete parent` не может получить полное coverage только через существующих детей:
   у него по определению остается недекомпозированный смысл;
 - архитектурная ссылка на широкий ancestor не покрывает более конкретные descendants;
@@ -1339,15 +1344,10 @@ Architecture coverage асимметрично относительно дере
   `Constrained by` или эквивалентный явно ограничивающий trace, а не притворяться
   `Implements`.
 
-Constraint не требует architecture coverage, если его `Statement` не требует, не запрещает
-и не ограничивает архитектурное решение, а только снимает обязательность некоторой возможности
-или иным образом допускает любое архитектурное решение в своей эффективной области. Такой
-Constraint может быть [`closed`] непосредственно по результату нормативного review: его
-соблюдение не зависит от наличия конкретного архитектурного решения.
-
-Это исключение не применяется к Constraint, который запрещает определенное поведение,
-ограничивает допустимый способ реализации или иным образом требует проверки свойств
-архитектуры.
+Узел со статусом [`non_arch`] находится вне architecture-coverage calculus: он не требует
+architecture coverage и не может использовать архитектурную ссылку как closure evidence.
+Ссылки на такой узел допустимы в архитектурном тексте только как контекст; они не являются
+`Implements`, `Constrained by`, `Coverage nodes` или иным architecture-closure edge.
 
 Это правило определяет architecture coverage, но не отменяет отдельный статус требования для каждого
 нормативного узла.
@@ -1639,6 +1639,7 @@ Evidence доказывает требование.
 [rejected_closure]
 [postponed]
 [permanent]
+[non_arch]
 ```
 
 Эти labels образуют один обязательный взаимоисключающий enum. Они независимы от
@@ -1774,6 +1775,38 @@ re-entry/applicability review, который подтверждает:
 Переход из [`permanent`] в иной статус допустим только после явного пересмотра нормативной
 семантики/применимости требования; обычный architecture closure такого перехода не создает.
 
+#### `non_arch`
+
+[`non_arch`] означает:
+
+> нормативный узел находится вне architecture-closure lifecycle: его `Statement` не требует,
+> не запрещает и не ограничивает архитектурное решение, а соответствие этому `Statement`
+> не является свойством архитектурного решения.
+
+Нормативная сила узла при этом сохраняется в той области проекта, к которой относится его
+`Statement`. [`non_arch`] не означает, что связанные implementation, evidence,
+documentation, release или иные project actions уже выполнены.
+
+Статус предназначен прежде всего для **Constraint**, который ограничивает release scope,
+development policy, project governance или другую неархитектурную область, не ограничивая
+сам выбор архитектурного решения.
+
+Для **Requirement** обычным способом выразить постоянно действующее обязательство, которое
+не исчерпывается конечным architecture closure, является [`permanent`]. Поэтому
+[`non_arch`] у Requirement допустим только как исключение и должен порождать
+автоматизированный **warning**: необходимо отдельно подтвердить, что узел действительно не
+имеет архитектурной составляющей и при этом не может быть корректно классифицирован как
+[`permanent`].
+
+Для [`non_arch`] не создаются architecture closure candidate, architecture coverage или
+closure evidence. Архитектура может ссылаться на такой узел как на контекст, но такая ссылка
+не закрывает его и не является architecture-coverage edge.
+
+Если после изменения нормативного смысла узел начинает требовать, запрещать или ограничивать
+архитектурное решение, [`non_arch`] больше неприменим; статус должен быть пересмотрен по
+обычному lifecycle. Обратный перевод в [`non_arch`] также требует явного review
+применимости статуса.
+
 #### Нормальный lifecycle
 
 ```text
@@ -1786,6 +1819,7 @@ open
             -> postponed
   -> closed          # если candidate и acceptance возникли в одном review unit
   -> permanent       # постоянное обязательство; обычного closure нет
+  -> non_arch         # architecture closure неприменим
   -> postponed
        -> open               # после re-entry, если closure candidate еще не выбран
        -> pending_closure
@@ -1805,13 +1839,16 @@ closure-кандидат и достаточная приемка появляю
 Правила:
 
 - статус требования определяется отдельно для каждого нормативного узла и обязателен;
-- labels [`open`], [`pending_closure`], [`closed`], [`rejected_closure`], [`postponed`] и
-  [`permanent`] взаимно исключают друг друга;
+- labels [`open`], [`pending_closure`], [`closed`], [`rejected_closure`], [`postponed`],
+  [`permanent`] и [`non_arch`] взаимно исключают друг друга;
 - `pending_closure` должен иметь хотя бы одну точную ссылку на свой ID в нормативной
   архитектуре;
-- `closed` должен иметь либо достаточный architecture closure по правилам §14, либо,
-  для Constraint, подтвержденное нормативным review отсутствие зависимости его выполнения
-  от какого-либо архитектурного решения;
+- `closed` должен иметь достаточный architecture closure по правилам §14;
+- `non_arch` не требует и не допускает architecture closure, coverage или closure evidence;
+  архитектурные ссылки на такой узел могут быть только контекстными;
+- Requirement со статусом `non_arch` должен порождать автоматизированный warning и требует
+  отдельного подтверждения, что он не имеет архитектурной составляющей и при этом не может
+  быть корректно классифицирован как `permanent`;
 - `permanent` не может быть `closed` и не требует architecture closure; применимые
   архитектурные решения должны проходить conformance review;
 - `postponed` должен иметь явный postponement/re-entry review/evidence record; наличие
@@ -1855,9 +1892,13 @@ node [closed]
        OR
        (
          node [decomposition: complete]
-         AND node has at least one immediate normative child
-         AND every immediate normative child [closed]
+         AND node has at least one immediate normative child not [non_arch]
+         AND every immediate normative child is [non_arch] OR [closed]
        )
+
+node [non_arch]
+    -> no architecture closure/candidate/coverage is required or implied
+    -> architecture references, if present, are contextual rather than closure edges
 
 node [postponed]
     -> explicit postponement/re-entry review or evidence record exists
@@ -1888,6 +1929,10 @@ architecture references parent
   и никогда не считается закрытием;
 - [`postponed`] требует явного review/evidence основания, не считается architecture closure
   и исключает узел из текущего development/release frontier до re-entry;
+- [`non_arch`] исключает узел только из architecture-closure lifecycle и не утверждает
+  завершение implementation/evidence/documentation или иной неархитектурной работы;
+- Requirement [`non_arch`] является допустимым, но предупреждаемым исключением; обычный
+  постоянно действующий Requirement должен рассматриваться на применимость [`permanent`];
 - [`permanent`] не считается architecture closure и не требует точной architecture-ссылки
   из каждого применимого решения, но требует постоянной проверки соответствия
   применимых архитектурных решений.
@@ -1939,7 +1984,7 @@ architecture references parent
 Допустимая компактная форма:
 
 ```text
-**[PRODUCT0001]** *Основание: <проверяемый внешний источник>.* | Statement [decomposition: complete|incomplete] [open|pending_closure|closed|rejected_closure|postponed|permanent]
+**[PRODUCT0001]** *Основание: <проверяемый внешний источник>.* | Statement [decomposition: complete|incomplete] [open|pending_closure|closed|rejected_closure|postponed|permanent|non_arch]
 ```
 
 Эквивалентная развернутая форма:
@@ -1962,7 +2007,7 @@ Statement:
 Допустимая компактная форма:
 
 ```text
-**[PRODUCT0001-R...]** *Purpose* | Statement [decomposition: complete|incomplete] [open|pending_closure|closed|rejected_closure|postponed|permanent]
+**[PRODUCT0001-R...]** *Purpose* | Statement [decomposition: complete|incomplete] [open|pending_closure|closed|rejected_closure|postponed|permanent|non_arch]
 ```
 
 Эквивалентная развернутая форма:
@@ -1977,7 +2022,7 @@ Statement:
 что система обязана обеспечивать
 ```
 
-[`open`], [`pending_closure`], [`closed`], [`rejected_closure`], [`postponed`] и [`permanent`] имеют одинаковую семантику
+[`open`], [`pending_closure`], [`closed`], [`rejected_closure`], [`postponed`], [`permanent`] и [`non_arch`] имеют одинаковую семантику
 для первичных и производных requirements.
 
 Иерархический ID производного узла уже кодирует первичный корень и непосредственного
@@ -2002,7 +2047,7 @@ Acceptance:
 Допустимая компактная форма:
 
 ```text
-**[PRODUCT0001-...C...]** *Reason* | Statement [decomposition: complete|incomplete] [open|pending_closure|closed|rejected_closure|postponed|permanent]
+**[PRODUCT0001-...C...]** *Reason* | Statement [decomposition: complete|incomplete] [open|pending_closure|closed|rejected_closure|postponed|permanent|non_arch]
 ```
 
 Значения requirement status имеют ту же семантику для constraint, что и для requirement.

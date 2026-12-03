@@ -626,7 +626,6 @@ Private-network containment gate. `EV-00040` подтверждает необх
 
 **Requirements:** `VPNG-U001-R4`,
 `VPNG-U001-R1.R4`, `VPNG-U001-R1.R4.R1`, `VPNG-U001-R1.R4.R2`,
-`VPNG-U001-R1.R4.R2.R1.C1`,
 `VPNG-U001-R4.R5.R1`, `VPNG-U001-R4.R5.R2`,
 `VPNG-U001-R4.R5.R3`, `VPNG-U001-R4.R5.R4`,
 `VPNG-U001-R4.R4.R1`, `VPNG-U001-R4.R4.R1.C1`,
@@ -701,8 +700,7 @@ returned to administrator control.
 ### Runtime service privilege boundary
 
 **Coverage nodes:** `VPNG-M001-R5`, `VPNG-M001-R5.R1`, `VPNG-M001-R5.R1.R1`,
-`VPNG-M001-R5.R1.R2`, `VPNG-M001-R5.R2`, `VPNG-M001-R5.R3`,
-`VPNG-M001-R5.C1`.
+`VPNG-M001-R5.R1.R2`, `VPNG-M001-R5.R2`, `VPNG-M001-R5.R3`.
 
 **Architecture coverage:** это cross-cutting deployment/runtime boundary, а не новая STACK
 component role. Target service packaging/supervision обязаны выбирать минимально достаточный
@@ -760,7 +758,7 @@ Release-specific обязательные operator paths проходят docume
 `VPNG-D001-R1.R1.R8.R1`, `VPNG-D001-R1.R1.R8.R2`,
 `VPNG-D001-R1.R1.R8.R3`, `VPNG-D001-R3`, `VPNG-D001-R3.R1`,
 `VPNG-D001-R3.R1.R1`, `VPNG-D001-R3.R2`, `VPNG-D001-R3.R3`,
-`VPNG-D001-R3.C1`, `VPNG-M001-R4`, `VPNG-M001-R4.C1`, `VPNG-M001-R4.C2`.
+`VPNG-M001-R4`.
 
 **Architecture coverage:** the Space/component decomposition and `design/component-model.md`
 localize responsibilities and lower mechanism boundaries; §2.9 implementation trace,
@@ -769,9 +767,11 @@ trace/evidence; binding/interface generation contracts preserve cross-boundary i
 supported VPN applicability gates live in `VPN external ends`; §2.9.2 defines exact-contract
 lower reuse rather than generic frameworks; §2.9.3 defines the production-language boundary.
 Requirement semantic changes therefore require re-review of their indexed architecture
-coverage before implementation proceeds. Release-model process obligations
-`VPNG-D001-R3`, `.R1`, `.R2`, `.R3`, `.C1`, `VPNG-M001-R4`, `.C1` and `.C2`
-are materialized by `PROJECT-CONVENTIONS.md` §10; the M-class constraints
+coverage before implementation proceeds. Release-model requirements
+`VPNG-D001-R3`, `.R1`, `.R2`, `.R3` and `VPNG-M001-R4`
+are materialized by `PROJECT-CONVENTIONS.md` §10. Non-architectural release constraints
+`VPNG-D001-R3.C1`, `VPNG-M001-R4.C1` and `VPNG-M001-R4.C2` remain normative project
+policy but are not architecture-coverage nodes; the M-class constraints
 classify the operator/maintenance beneficiary of the compatibility lifecycle rather than the
 actor implementing the release rule; runtime observability for `VPNG-D001-R3.R1.R1` belongs to
 A.008 and is [`full`] for Release-1 / 0.1.0: the canonical root `VERSION` value is
@@ -1836,9 +1836,6 @@ Pure Calculator, превращающий Profile selection и соответс�
 - `VPNG-D001-R1.R1.R3.R1` — [`full`]
 - `VPNG-D001-R1.R1.R5` — [`full`]
 
-**Constrained by:**
-- `VPNG-U003-R3.R6.R3.R1.C2`
-
 API
 
     resolve_description(subject, profile_selection, device_default?) — вернуть concrete AvailabilityProbeDescription, disabled либо invalid.
@@ -2024,7 +2021,6 @@ Profile-local reserve roles, established availability problems и current active
 - `VPNG-U003-R3.R7` — [`full`]
 - `VPNG-U003-R3.R8` — [`full`]
 - `VPNG-U003-R3.R8.R1` — [`full`]
-- `VPNG-U003-R3.R8.C1` — [`full`]
 - `VPNG-D001-R1.R1.R1` — [`full`]
 - `VPNG-D001-R1.R1.R5` — [`full`]
 
@@ -3494,9 +3490,6 @@ Manager/supervisor.
 
 **Constrained by:**
 - `VPNG-D001-R1.R1.R8`
-- `VPNG-D001-R1.R1.R8.C1`
-- `VPNG-D001-R1.R1.R8.C2`
-- `VPNG-D001-R1.R1.R8.C3`
 - `VPNG-D001-R1.R1.R8.R3`
 
 API
