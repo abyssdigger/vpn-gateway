@@ -40,6 +40,8 @@ Phase 1 must not be declared complete until this whole-methodology source-to-tar
 been performed, because architecture/code completeness and traceability can only be judged
 against the restored governing model.
 
+Current Phase 0 findings already restored include the cross-contract component methodology from the implemented DM line: semantic composition of component contracts and failure semantics for partially completed state-changing transitions (`design/component-model.md` §§16.5–16.6).
+
 ## Phase 1 — transfer the complete DM architecture
 
 Transfer all architecture work from the implemented DM source and perform a complete
