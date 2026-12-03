@@ -408,3 +408,99 @@ Accordingly the removed `VPNG-U001-R1.R5.R3.R1` and
 `VPNG-U001-R1.R5.R3.R5` are not transfer targets, and the removed
 `VPNG-U001-R1.R3.R1.R2.R2.R5` is not part of the A.013 mapping.
 
+
+## T-003 — A.002 ConfigurationAdapter managed-Device configuration normalization
+
+**Status:** transferred  
+**Source:** `design/NG3/architecture-ng.md`, A.002 decisions 8–12 in
+`ng3-device-manager-main-integration-20261128@8bc85a5e0abdc457512e15b08b205a0ed7f0c6e4`  
+**Target:** `design/NG3/architecture-ng.md`, A.002 in
+`ng3-dm-refactor-20261202`  
+**Target architecture commit:** `909bbf0df5b2732317ad4447be7f5503d73eed86`
+
+### Transferred
+
+1. A.002/8 preserves the implemented explicit managed-Device boundary in which the presence
+   of `[device.<id>.managed_vpn]` creates managed intent, derives the exact interface and
+   keeps external ownership when the table is absent.
+
+2. A.002/9 preserves the implemented WireGuard current-surface normalization: transport
+   permission derived from peer endpoints, permanent technical peer `probe_target /32`,
+   Profile-derived recoverable groups, optional group-local `peer_order`, group-local
+   `:reserve`, and optional reuse of a qualifying Profile availability description.
+
+3. A.002/10 preserves the secret-reference boundary: A.002 validates canonical absolute
+   references but does not read secret values; D.001 owns fresh file/property/content
+   validation immediately before base-realization mutation.
+
+4. A.002/11 preserves the implemented `warm_paths = 0 | positive N | "all"` normalization,
+   default `"all"`, ordinary-only capacity semantics and the historical pre-runtime rejection
+   of a numeric target above configured ordinary capacity.
+
+5. A.002/12 preserves the implemented domain-level
+   `managed_reclaim = "careful" | "strict"` normalization, default `careful`, rejection of
+   local overrides, and the ownership boundary in which A.012 consumes release policy while
+   A.013 does not.
+
+6. The source materialization shape is retained explicitly as implemented history:
+   `CurrentConfig.managed_vpns`, `CurrentConfig.wireguard_groups`,
+   `CurrentConfig.warm_paths` and `CurrentConfig.managed_reclaim`, including the old
+   `(profile_id, device_id)` WireGuard group identity and group membership derivation.
+
+### Current requirement mapping and refactor gaps
+
+The source architecture is preserved rather than silently rewritten to the current model.
+
+- `VPNG-U001-R4.R4.R7` — A.002 local edge [`partial`]. The old configuration has an
+  explicit opt-in ownership boundary, but current configuration requires the separate boolean
+  `managed` with default `false`.
+- `VPNG-U001-R4.R4.R8` — [`none`]. The implemented source normalization has no
+  `keep_present` field.
+- `VPNG-U001-R4.R4.R9` — [`partial`]. The basic `warm_paths` grammar/default exists, but
+  rejecting a positive target solely because configured capacity is smaller conflicts with the
+  current requirement model; runtime must be able to retain that target as a deficit.
+- `VPNG-U001-R4.R4.R10` — [`partial`]. A domain-wide release-policy input exists, but its
+  current external contract is `device_release_policy = gentle|strict`, default `gentle`,
+  rather than the implemented `managed_reclaim = careful|strict`.
+- `VPNG-U001-R4.R4.R11` — [`none`]. The historical implementation has no Device-level
+  `peer_balancing` switch.
+- `VPNG-U001-R4.R4.R12` — [`partial`]. The historical model can mark a peer membership
+  `:reserve` inside a Profile-derived group; the current requirement makes `reserve` a
+  peer property of the managed WireGuard Device.
+- `VPNG-U001-R4.R4.R13` — [`partial`]. A separate WireGuard-specific configuration group
+  and secret-reference boundary exist, but the old `managed_vpn` shape also acts as the
+  ownership opt-in and therefore is not treated as the final current VPN-specific grammar.
+
+The old A.002/9 Profile-derived recoverable-group semantics are also not treated as current
+coverage of `VPNG-U003-R5*`. Current peer balancing derives alternatives from duplicate exact
+subnets inside the Device, keeps peer selection invisible to Profile policy, and uses
+Device-level peer order plus peer-level reserve semantics. The old group model remains visible
+because the implementation to be transferred in the next phase actually uses it.
+
+### Evidence / implementation boundary
+
+The source DM line has implementation and accepted evidence for these decisions, including
+source `EV-00140` for Profile-derived WireGuard group normalization and the accepted
+current-surface implementation in `release1_config.py`. Those code/evidence artifacts are
+**not** declared transferred by T-003. Their clean-history transfer and corrected
+implementation-to-requirement trace belong to Phase 2 of
+`NG3-2026-12-03-dm-transfer-plan.md`.
+
+### Audit result after T-003
+
+A mechanical comparison of architectural decision titles across all 32 component specs found
+exactly five source-only decisions before this transfer: A.002/8–12. After T-003 no
+source-only component decision title remains.
+
+This is a strong completeness check for component decisions, but it is not used as a substitute
+for the final whole-source semantic architecture audit required by the transfer plan. That final
+audit must still check non-decision Space/API/Artifact/Interaction/coverage deltas before
+Phase 1 is declared complete.
+
+### Separate current-contract finding
+
+The target `design/NG3/config-model.md` currently does not yet describe the new
+`managed`, `keep_present`, `warm_paths`, `device_release_policy` and
+`peer_balancing` configuration surface. This is not a missing DM-source architecture transfer
+and is therefore not changed by T-003; it remains a current-contract consistency/refactor
+finding for later work.
