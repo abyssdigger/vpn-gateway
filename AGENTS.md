@@ -37,8 +37,8 @@ documentation, process or repository-maintenance tasks.
 ### No duplicate read in one response
 
 If a document was already read during the current assistant response from the same branch/ref
-and its blob SHA has not changed, do not read it again. If it changes, re-read it before
-dependent work.
+and its blob SHA has not changed, do not read it again unless the required fragment cannot be
+reliably recovered from the current context.
 
 This exception does not cross a new chat/context: previous read content may have been lost.
 
