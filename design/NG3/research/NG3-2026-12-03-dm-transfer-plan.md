@@ -20,6 +20,26 @@ Its success criterion is:
 > with the current requirement model is stated explicitly rather than hidden by rewriting
 > historical implementation into apparent compliance.
 
+## Phase 0 — restore the complete methodological baseline
+
+Before declaring the transfer baseline trustworthy, compare the implemented DM source line with the
+clean-history target for the complete methodology/process layer and restore any still-applicable
+rules lost during reconstruction.
+
+The audit must cover all methodology artifacts that govern requirements, architecture,
+traceability, documentation/release handling, component semantics, and repository execution,
+including at least `AGENTS.md`, `PROJECT-CONVENTIONS.md`,
+`design/requirements-model.md`, `design/component-model.md`, and any other governing
+methodology documents relevant to the transferred DM work.
+
+Do not blindly replace newer target methodology with older source text. Preserve valid newer
+rules, distinguish intentional supersession from accidental omission, and restore source rules
+whose semantics remain applicable. Record any unresolved conflict explicitly.
+
+Phase 1 must not be declared complete until this whole-methodology source-to-target audit has
+been performed, because architecture/code completeness and traceability can only be judged
+against the restored governing model.
+
 ## Phase 1 — transfer the complete DM architecture
 
 Transfer all architecture work from the implemented DM source and perform a complete
