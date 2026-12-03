@@ -80,7 +80,7 @@ transfer item in this ledger.
 
 ## T-002 — managed Device demand/lifecycle core
 
-**Status:** in progress — source→target audit found dependent integration still missing in `A.008` and `A.001`; `A.004`, `A.007`, `C.001` and `C.008` now transferred
+**Status:** in progress — source→target audit found dependent integration still missing in `A.001`; `A.004`, `A.007`, `C.001`, `C.008` and `A.008` now transferred
 
 ### Source areas
 
@@ -119,6 +119,8 @@ All source areas are from
 - `C.001 NetworkPolicyAdapter` + `C.008 ActiveProbeDriver` + Private-network peer-probe
   interactions -> target commits `1eb95a515d9b41ef4ef8fa03dda22175b513fe32` and
   `c4a3c53be49c30ec0fe7e059c7355a2490772f8c`.
+- `A.008 RuntimeStatusAgent` managed lifecycle / D.002 status integration -> target commit
+  `2af45849e0dbf28c7774195a15983c85a3ffd32a`.
 - Component architecture text was preserved as implemented; adaptations are limited to
   current requirement trace/materialization references plus explicit notes for requirement
   gaps introduced after the implemented DM revision.
@@ -146,8 +148,6 @@ component/Space placement alone as complete.
 The following source DM integration areas remain to be transferred before T-002 may be closed
 again:
 
-- `A.008 RuntimeStatusAgent` — managed Device / D.002 realization projections and reclaim
-  observability separation;
 - `A.001 ProductLifecycleControl` — implemented normal reconciliation / dependency-drain /
   post-retirement fresh reconvergence composition.
 
@@ -201,6 +201,18 @@ Profile-derived contract: any finer network/subnet-specific probing must be rema
 current exact-subnet model. Neither C.001 nor C.008 fixes that granularity. Current
 `VPNG-U003-R5.R11.C1` is therefore recorded as the presently accepted scope boundary, not
 as an architectural prohibition of future finer-grained probing.
+
+#### A.008 managed lifecycle status composition
+
+A.008 keeps its current `VPNG-M001-R2.R1*` coverage as [`full`] and restores the implemented
+DM-specific status inputs: A.012 managed realization state, A.013 structural demand projection,
+release/reclaim diagnostics and D.002 realization generation/problem projection. These remain
+independent authoritative facts; status composition does not infer lifecycle demand or release
+authorization.
+
+The source D.002 status shape used Profile-derived group owners. That shape is retained only as
+implemented-history: after D.002 refactor the same status boundary must describe the current
+exact-subnet realization model without making the old groups part of current product semantics.
 
 #### A.013 structural demand
 
@@ -352,6 +364,9 @@ itself infer alternatives from duplicate exact subnets.
     Keep old group-probe materialization visible as implemented-history, but require remap to
     current exact-subnet semantics before treating finer network/subnet probing as current
     product architecture.
+15. Preserve A.008 truthful managed lifecycle and D.002 realization status composition.
+    Keep current M001 status coverage; remap old group-owner status payload to the future
+    exact-subnet realization shape rather than reviving Profile-derived groups.
 
 ### Explicitly outside T-002
 
