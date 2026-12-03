@@ -2917,6 +2917,127 @@ NG3 Python run `45880822577` (25/25 jobs, 971 unit tests, real WireGuard exact c
 
 
 
+
+## [D.002] WireGuardPeerManager
+
+Manager изменяемой peer/group realization одного явно управляемого WireGuard Device. Он
+поддерживает отдельное техническое evidence пиров, выбирает подтвержденного владельца для
+каждой recoverable network group, управляет поколением этой realization и публикует текущее
+подтвержденное либо проблемное состояние.
+
+**Implements:**
+- `VPNG-U003-R5` — [`partial`]
+- `VPNG-U003-R5.R1` — [`full`]
+- `VPNG-U003-R5.R2` — [`partial`]
+- `VPNG-U003-R5.R3` — [`partial`]
+- `VPNG-U003-R5.R4` — [`partial`]
+- `VPNG-U003-R5.R5` — [`partial`]
+- `VPNG-U003-R5.R7` — [`partial`]
+- `VPNG-U003-R5.R8` — [`partial`]
+- `VPNG-U003-R5.R9` — [`partial`]
+- `VPNG-U003-R5.R11` — [`partial`]
+
+**Current-model refactor gaps:** перенесенная реализация использует `recoverable group`,
+выводимую из `(Profile, managed WireGuard Device membership)`, тогда как текущая модель
+`VPNG-U003-R5.R2` / `R5.R3` / `R5.R5` определяет альтернативы внутри Device по
+дублирующейся точной подсети и не должна заставлять Profile выбирать или идентифицировать peer.
+Перенесенные group-local peer order и `reserve` membership должны быть адаптированы к
+текущим Device-level peer order / peer `reserve` semantics (`R5.R7` / `R5.R8` / `R5.R9`).
+Optional per-group endpoint probing является implemented-history, но не соответствует текущему
+`VPNG-U003-R5.R11.C1`, который до отдельного решения допускает только одну точку проверки на
+Device. Текущий `VPNG-U003-R5.R6` (не задерживать failover на другой VPN-путь ожиданием
+внутреннего WG recovery) и `VPNG-U003-R5.R10` (замедление повторного перебора) этой
+перенесенной D.002 моделью не закрыты.
+
+**Evidence:** `EV-00050`, `EV-00120`, `EV-00130`, `EV-00150`, `EV-00170`, `EV-00180`, `EV-00200`, `EV-00210`, `EV-00230`, `EV-00240`, `EV-00280`
+
+API
+
+    <подтвержденная базовая реализация WireGuard / нормализованные peer и recoverable-group policies / текущий PathBinding> — заменить текущий контекст.
+    <timer or explicit reconciliation trigger> — fresh-наблюдать нужные peer/group evidence и определить требуемую group -> peer ownership map.
+    @<current realization publication> — публиковать подтвержденную ownership map и generation либо отсутствие владельцев/problem.
+
+Architectural decisions
+
+1. `Пир и recoverable group не являются LogicalPathId`
+   *Все альтернативные пиры одного `wg0` остаются внутренними членами одной реализации WireGuard. Recoverable group выводится из `(Profile, managed WireGuard Device membership)`, а ее payload bundle — из `Profile.destinations`. Ни group, ни выбор peer для нее не создают дополнительные Device slots, `LogicalPathId` или `PathBinding`. Отдельный user-facing group с дублирующим prefix list не вводится без нового требования.*
+
+2. `Base/interface/group-ownership generations различаются`
+   *Поколение базовой VPN-реализации D.001, поколение конкретного интерфейса C.004 и D.002 realization, включающая текущую group -> peer ownership map, являются разными фактами. Замена любого основания делает зависимое evidence устаревшим. Первая безопасная реализация может консервативно менять один Device-wide D.002 generation при смене любой группы; более узкая group generation допустима только при явной безопасной привязке зависимых availability subjects.*
+
+3. `Peer health не является group/Profile availability`
+   *Каждый настроенный пир имеет постоянный внутритуннельный `probe_target /32`, используемый как техническое evidence этого пира. `reply/no_reply` для него не доказывает доступность recoverable group или Profile. Optional group endpoint является отдельным semantic evidence текущего владельца группы; он обязан лежать внутри payload bundle группы и не совпадать ни с одним permanent peer `probe_target`.*
+
+4. `Состояние ограничено текущими фактами`
+   *Manager хранит только текущие normalized peer/group policies, ограниченный прогресс подтверждения, current group ownership, актуальные evidence/problem и generation. История попыток и долговечный журнал повторного выполнения не требуются.*
+
+5. `Каждая группа может не иметь владельца`
+   *После нового base/group context ни одна группа не обязана сохранять прежнего владельца без актуального подтверждения. Если для группы нет подтвержденного пригодного разрешенного кандидата либо фактическое ownership state неоднозначно, эта группа имеет no-confirmed-owner/problem; известный непригодный последний кандидат не сохраняется владельцем только ради continuity.*
+
+6. `Preference policy group-local и повторяет ordinary/reserve semantics Profile`
+   *Каждая группа имеет baseline order разрешенных peer memberships. Пригодный ordinary current owner sticky и не вытесняется одним восстановлением более предпочтительного ordinary peer. Reserve — свойство membership пира внутри конкретной группы, а не глобального peer; current reserve owner может быть вытеснен более предпочтительным пригодным ordinary candidate. Общая normalized ordered-membership machinery допустима только как type-safe reuse; Profile и recoverable group остаются разными semantic owners.*
+
+7. `Peer failure и group failure имеют разные scopes`
+   *Confirmed peer failure делает независимо recoverable все группы, которыми он владеет, даже если у группы нет endpoint. Confirmed group-endpoint failure при живом current peer делает recoverable только эту группу. Candidate сначала должен иметь fresh positive peer evidence; если у группы есть endpoint, после D.003-confirmed transfer этот endpoint проверяется через нового owner. `no_reply` отклоняет кандидата для этой группы; `local_error` остается unconfirmed/problem и не является отрицательным health evidence.*
+
+8. `One-group case является частным случаем`
+   *Одна группа, содержащая весь mutable payload-prefix set и разрешающая все managed peers без собственного endpoint, семантически совпадает с текущим one-selected-peer D.002 prototype. Отдельный legacy runtime mode для этого случая не нужен.*
+
+9. `Generation публикуется только после применимых fresh postconditions`
+   *Новая D.002 realization считается confirmed только после D.003 fresh exact `AllowedIPs` postcondition и, когда у группы настроен endpoint, после применимого positive group check через нового owner. Evidence предыдущего owner не остается current только потому, что `LogicalPathId`, `wg0` и ifindex не изменились.*
+
+10. `Shared probe plane не сливает semantic evidence`
+    *Peer probes и group endpoint probes используют общий C.008 physical ICMP contract и общий C.001 collision-free convergence scope вместе с A.007 только через distinct semantic owners и owner-scoped readiness. Stable group-probe owner совпадает с canonical group identity `(profile_id, device_id)`; current peer не входит в эту identity и проверяется D.002 sequencing через fresh D.003 ownership postcondition перед group attempt. Физически совпадающие lower objects могут переиспользоваться, но peer/group/Profile verdicts не объединяются.*
+
+**Материализация:** `wireguard_peer_manager.py` принимает typed
+`ManagedWireGuardGroupConfig` inputs A.002 и хранит current `group -> peer` ownership map,
+а не один global selected peer. Для каждого reconciliation он использует один fresh
+peer-health cache, поэтому один технический peer probe может подтвердить пригодность peer для
+нескольких groups без слияния group semantics. Ordinary current owner остается sticky;
+current reserve owner допускает failback к более предпочтительному fresh-confirmed ordinary
+candidate. Confirmed peer failure приводит к независимому пересчету затронутых groups;
+group без пригодного кандидата получает no-owner, не блокируя подтвержденный owner другой
+group. Для endpoint-bearing group Manager выполняет bounded candidate sequence: fresh
+technical peer `REPLY` -> один полный D.003 desired для всех groups -> fresh exact D.003
+confirmation -> fresh group endpoint attempt. Endpoint `REPLY` подтверждает кандидата;
+`NO_REPLY` отвергает только этот candidate для этой group в текущем reconciliation и
+запускает следующий разрешенный technical candidate через новый полный D.003 postcondition;
+`LOCAL_ERROR` завершает reconciliation как unconfirmed/problem и не становится negative
+reachability evidence. Если endpoint-кандидаты исчерпаны, group получает no-owner и ее
+payload prefixes удаляются следующим exact D.003 state. Любая смена ownership map возвращает
+state machine к D.003, поэтому окончательный successful pass проверяет endpoint-bearing
+groups уже относительно последнего exact ownership state. Rejected candidate set конечен
+числом membership peers и не хранится между reconciliation. Device-wide D.002 generation
+публикуется только после применимых final postconditions; group availability target входит в
+generation context, поэтому изменение target инвалидирует прежнюю realization. Peer и group
+executors используют принятые C.001 scoped-readiness/C.008 seams.
+
+`wireguard_peer_runtime.py` материализует runtime-coordinator core: сохраняет один
+`WireGuardPeerManager` на текущий managed WireGuard Device, принимает только согласованное
+confirmed D.001 base generation и exact current path binding, сверяет D.002 typed owner union
+с принятым full C.001 desired и перед каждой peer/group physical attempt заново получает
+owner-scoped C.001 readiness. Group endpoint readiness наблюдается после D.003 convergence,
+поэтому post-transfer attempt не наследует pre-transfer readiness snapshot. Исчезновение
+current path удаляет retained Manager state; confirmed no-owner realization остается
+отличимой от local/unconfirmed runtime problem.
+
+Alpha runtime вызывает retained coordinator после подтвержденной full-union C.001
+probe-routing preparation и до A.007 observation/priority: один initial trigger выполняется до
+READY, periodic audit повторяет тот же ordered path, а protective-mode normal-release check
+использует его же. Authoritative D.002 realizations передаются A.008 перед publication.
+Confirmed no-owner остается валидным current state с non-null generation и не является local
+runtime failure; D.002 problem или local reconciliation exception дают применимым A.007
+subjects typed `unconfirmed` dependency, поэтому прежнее Profile evidence теряет current
+force до A.004 priority convergence. Если generation меняется за тем же `wg0`, A.007 context
+меняется до fresh remote attempt. D.003 split-group kernel acceptance закрыт EV-00190.
+
+**Материализация:** current requirement trace для peer/group technical evidence
+представлен выше прежде всего `VPNG-U003-R5.R1` и `VPNG-U003-R5.R11`. D.002 переиспользует
+общий bounded probe mechanism для peer/group technical evidence, но не является владельцем
+общей A.007 availability-attempt semantics. Эта общая semantics материализована A.007/C.008;
+несовпадения перенесенной group-модели с текущим `VPNG-U003-R5*` перечислены как refactor
+gaps выше.
+
 # Annex E. VPN-GATE-managed host state components
 
 ## [E.001] HostPublicationAdapter
