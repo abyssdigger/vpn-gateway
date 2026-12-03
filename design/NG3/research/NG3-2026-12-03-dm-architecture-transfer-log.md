@@ -80,7 +80,7 @@ transfer item in this ledger.
 
 ## T-002 — managed Device demand/lifecycle core
 
-**Status:** analyzed, not transferred
+**Status:** in progress — `A.013 ManagedDeviceDemandCalculator` transferred; remaining lifecycle/realization areas pending
 
 ### Source areas
 
@@ -93,6 +93,13 @@ transfer item in this ledger.
 
 All source areas are from
 `ng3-device-manager-main-integration-20261128@8bc85a5e0abdc457512e15b08b205a0ed7f0c6e4`.
+
+### Transferred so far
+
+- `A.013 ManagedDeviceDemandCalculator` -> target commit
+  `7894774347d9b03d007dbbaadb5a69f57ef66597`.
+- The component text was preserved substantially as implemented; only requirement trace,
+  stale materialization references and an explicit refactor-gap note were adapted.
 
 ### Planned target placement
 
@@ -123,19 +130,24 @@ All source areas are from
 
 #### A.013 structural demand
 
-The current natural basis is the path-level redundancy tree:
+The transferred requirement basis is:
 
 - `VPNG-U001-R1.R3.R1.R2.R2`;
 - `VPNG-U001-R1.R3.R1.R2.R2.R1`;
 - `VPNG-U001-R1.R3.R1.R2.R2.R2`;
 - `VPNG-U001-R1.R3.R1.R2.R2.R3`;
 - `VPNG-U001-R1.R3.R1.R2.R2.R4`;
-- `VPNG-U001-R1.R3.R1.R2.R2.R5`;
 - `VPNG-U001-R1.R3.R1.R2.R2.R6`;
-- `VPNG-U001-R1.R3.R1.R2.R2.R7`.
+- `VPNG-U001-R1.R3.R1.R2.R2.R7`;
+- `VPNG-U001-R1.R5.R3`;
+- `VPNG-U001-R1.R5.R3.R3`;
+- `VPNG-U001-R1.R5.R3.R4`;
+- `VPNG-U001-R1.R5.R4`.
 
-These replace the old DM-branch `VPNG-U001-R1.R3.R7.R3*` basis for the structural
-`warm_paths` calculation.
+The path-level subtree owns `warm_paths` semantics and structural demand. The lifecycle
+edges cover aggregation/deterministic managed-Device demand and the boundary that reclaim
+policy must not redefine start demand. These replace the old DM-branch
+`VPNG-U001-R1.R3.R7.R3*` basis.
 
 #### A.012 managed lifecycle/reclaim
 
@@ -148,7 +160,6 @@ The current basis is primarily:
 - `VPNG-U001-R1.R5.R3`;
 - `VPNG-U001-R1.R5.R3.R3`;
 - `VPNG-U001-R1.R5.R3.R4`;
-- `VPNG-U001-R1.R5.R3.R5`;
 - `VPNG-U001-R1.R5.R4`;
 - `VPNG-U001-R1.R5.R4.R1`;
 - `VPNG-U001-R1.R5.R4.R2`;
@@ -181,15 +192,21 @@ WireGuard architecture is processed separately.
    `A.013 structural demand -> A.012 lifecycle/reclaim -> D.001 VPN realization -> C.004 fresh path binding`.
 5. Keep C.004 independent from VPN provisioning: successful D.001 realization does not by
    itself prove a current `PathBinding`.
+6. Preserve source decision A.013/9 as implemented-history, but mark its statement that A.002
+   rejects an impossible numeric `warm_paths` target as a refactor gap against the current
+   requirement model; do not silently rewrite the historical implementation into compliance.
 
-### Open coverage finding before transfer
+### Coverage finding resolved before A.013 transfer
 
-The current requirement tree contains two different `warm_paths` formulations:
+The duplicate lifecycle-side Device-count formulation of `warm_paths` was removed before
+transfer. The current boundary is now explicit:
 
-- the newer `VPNG-U001-R1.R3.R1.R2.R2*` branch defines `warm_paths` in VPN paths;
-- `VPNG-U001-R1.R5.R3.R1` still defines it in Devices.
+- `VPNG-U001-R1.R3.R1.R2.R2*` owns path-based `warm_paths` semantics and computes the
+  resulting need for enabled managed Devices;
+- `VPNG-U001-R1.R5.R3*` owns lifecycle aggregation/execution of that need together with
+  other lifecycle causes.
 
-The path-based branch was introduced by the later requirements reconstruction and matches the
-current path-capacity model. Until this duplicate/inconsistent lifecycle-side wording is
-resolved, `VPNG-U001-R1.R5.R3.R1` must not be used mechanically as the basis for A.013.
+Accordingly the removed `VPNG-U001-R1.R5.R3.R1` and
+`VPNG-U001-R1.R5.R3.R5` are not transfer targets, and the removed
+`VPNG-U001-R1.R3.R1.R2.R2.R5` is not part of the A.013 mapping.
 
