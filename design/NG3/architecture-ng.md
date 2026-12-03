@@ -2021,7 +2021,6 @@ Profile-local reserve roles, established availability problems и current active
 - `VPNG-U003-R3.R3` — [`full`]
 - `VPNG-U003-R3.R4` — [`full`]
 - `VPNG-U003-R3.R4.R1` — [`full`]
-- `VPNG-U003-R3.R4.R1.R1` — [`full`]
 - `VPNG-U003-R3.R7` — [`full`]
 - `VPNG-U003-R3.R8` — [`full`]
 - `VPNG-U003-R3.R8.R1` — [`full`]
@@ -2558,7 +2557,6 @@ managed-L3 door между Private network и ordinary host, не принима
 Private-network service identity/default route или traffic-selection policy соседних Spaces.
 
 **Implements / supports:**
-- `VPNG-U001-R1.R3.R2` — [`full`]
 - `VPNG-U004-R4.R6` — [`full`]
 - `VPNG-M001-R1.R1.R1` — [`full`]
 - `VPNG-M001-R1.R1.R2` — [`full`]
