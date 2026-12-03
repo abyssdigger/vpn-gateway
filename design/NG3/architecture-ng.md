@@ -1583,7 +1583,29 @@ Implementation
     design/NG3/code/python/rou/controller_restart.py — stop-then-start composition without hidden resume state.
     design/NG3/code/python/rou/alpha_runtime.py — daemon/bootstrap composition, host helpers/publication and final systemd readiness/termination boundary.
 
-**Evidence:** `EV-00000`
+Current alpha normal reconciliation uses one bounded composition:
+fresh C.004 presence -> A.013/A.012 managed-presence and release-plan preparation ->
+fresh normal binding -> payload/full probe-plane convergence -> D.002 realization and
+dependent A.007 confirmation -> guarded exact retirement -> mandatory fresh nonrecursive
+F2 reconvergence whenever lower state was affected. Undemanded managed instances are
+released only after dependent lower state is confirmed removable, including D.003 dynamic
+ownership. A release attempt is never the final published state by itself: affected state is
+freshly observed and converged again before final effective/status admission.
+
+The same normal reconciliation path is reused by startup, periodic audit and the
+protective-mode explicit normal-release precondition. Startup does not publish READY until
+the required presence, normal policy and applicable D.002/A.007 postconditions are confirmed.
+A.001 owns only this procedural ordering. Structural demand, survivor/retirement selection
+and release authorization remain owned by A.013/A.012; ProductLifecycleControl does not
+become a second reclaim-policy owner.
+
+**Current-model note:** source implementation and evidence historically used D.002
+peer/group terminology. In current architecture the same orchestration point applies to the
+current D.002 realization model after its exact-subnet refactor; A.001 does not define that
+realization structure.
+
+
+**Evidence:** `EV-00000`, `EV-00240`, `EV-00300`, `EV-00310`
 
 API
 
